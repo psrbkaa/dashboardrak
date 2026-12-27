@@ -1,0 +1,393 @@
+<!doctype html>
+<html lang="id">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>RakBersih v2 — Jadwal & Laporan Rak</title>
+  <style>
+    :root {
+      --bg:#f4f6f8; --card:#fff; --text:#0f172a; --muted:#64748b; --line:#e2e8f0;
+      --brand:#0f766e; --wa:#16a34a; --warn:#d97706; --danger:#dc2626; --r:12px;
+    }
+    *{box-sizing:border-box}
+    body{margin:0;font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;background:var(--bg);color:var(--text)}
+    header{position:sticky;top:0;z-index:20;background:var(--card);border-bottom:1px solid var(--line);padding:12px 16px;display:flex;flex-wrap:wrap;gap:10px;justify-content:space-between;align-items:center}
+    .brand{display:flex;align-items:center;gap:8px;font-weight:800}
+    .dot{width:10px;height:10px;border-radius:99px;background:var(--danger)}
+    .dot.ok{background:var(--wa)} .dot.sync{background:var(--warn)}
+    .toolbar{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+    button,input,select,textarea{font:inherit;border:1px solid var(--line);border-radius:8px;padding:8px 10px;background:#fff;color:var(--text)}
+    button{cursor:pointer;font-weight:600}
+    button.primary{background:var(--brand);color:#fff;border-color:var(--brand)}
+    button.wa{background:var(--wa);color:#fff;border-color:var(--wa)}
+    button.danger{color:var(--danger);border-color:#fecaca}
+    .tabs{display:flex;gap:4px;background:#f1f5f9;padding:4px;border-radius:10px}
+    .tab{border:none;background:transparent;color:var(--muted);padding:6px 12px;border-radius:7px}
+    .tab.active{background:#fff;color:var(--text);box-shadow:0 1px 2px rgba(0,0,0,.06)}
+    main{max-width:1160px;margin:18px auto;padding:0 16px 40px}
+    .grid{display:grid;gap:14px}
+    .cols-2{grid-template-columns:repeat(auto-fit,minmax(310px,1fr))}
+    .cols-4{grid-template-columns:repeat(auto-fit,minmax(170px,1fr))}
+    .card{background:var(--card);border:1px solid var(--line);border-radius:var(--r);padding:16px}
+    .kpi{font-size:24px;font-weight:800;margin-top:2px}
+    .muted{color:var(--muted);font-size:13px}
+    .pills{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:12px}
+    .pill{padding:6px 12px;border-radius:99px;border:1px solid var(--line);background:#fff;font-size:13px}
+    .pill.active{background:var(--brand);color:#fff;border-color:var(--brand)}
+    .item{border:1px solid var(--line);border-radius:10px;padding:12px;display:flex;flex-wrap:wrap;gap:10px;justify-content:space-between;align-items:center}
+    .badge{padding:2px 8px;border-radius:99px;font-size:12px;font-weight:700}
+    .done{background:#dcfce7;color:#166534} .todo{background:#fef3c7;color:#92400e}
+    table{width:100%;border-collapse:collapse;font-size:13px}
+    th,td{padding:9px 8px;border-bottom:1px solid var(--line);text-align:left;vertical-align:top}
+    th{color:var(--muted)}
+    .thumb{width:56px;height:56px;object-fit:cover;border-radius:8px;border:1px solid var(--line)}
+    .row{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:10px;margin-bottom:10px}
+    label{display:block;font-size:12px;font-weight:700;color:var(--muted);margin-bottom:4px}
+    .backdrop{position:fixed;inset:0;background:rgba(0,0,0,.45);display:none;align-items:center;justify-content:center;padding:16px;z-index:50}
+    .backdrop.open{display:flex}
+    .modal{background:#fff;border-radius:var(--r);max-width:620px;width:100%;max-height:90vh;overflow:auto;padding:20px}
+    pre{background:#0f172a;color:#e2e8f0;padding:12px;border-radius:8px;overflow:auto;font-size:12px}
+    .toast{position:fixed;bottom:18px;right:18px;background:#0f172a;color:#fff;padding:10px 14px;border-radius:10px;font-size:13px;display:none;z-index:80}
+    .toast.show{display:block}
+  </style>
+</head>
+<body>
+  <header>
+    <div class="brand">
+      <span id="dot" class="dot"></span>
+      <span>RakBersih v2</span>
+      <span id="connLabel" class="muted">Lokal</span>
+    </div>
+    <div class="toolbar">
+      <div class="tabs">
+        <button id="tPj" class="tab active" onclick="setRole('pj')">Dashboard PJ</button>
+        <button id="tAdmin" class="tab" onclick="setRole('admin')">Dashboard Admin</button>
+      </div>
+      <button onclick="syncPending()">Sync (<span id="pendingN">0</span>)</button>
+      <button onclick="openModal('sbModal')">Supabase</button>
+    </div>
+  </header>
+
+  <main>
+    <section id="pjSec" class="grid">
+      <div class="grid cols-4">
+        <div class="card"><div class="muted">Hari Aktif</div><div id="kDay" class="kpi">-</div></div>
+        <div class="card"><div class="muted">Rak Hari Ini</div><div id="kTotal" class="kpi">0</div></div>
+        <div class="card"><div class="muted">Sudah Lapor</div><div id="kDone" class="kpi">0</div></div>
+        <div class="card"><div class="muted">Antre Sync</div><div id="kPend" class="kpi">0</div></div>
+      </div>
+
+      <div class="grid cols-2">
+        <div class="card">
+          <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:10px;">
+            <div><h3 style="margin:0;">Jadwal Rak</h3><div class="muted">Pilih hari untuk melapor</div></div>
+            <input type="date" id="repDate" onchange="renderPj()" />
+          </div>
+          <div id="pjPills" class="pills"></div>
+          <div id="pjList" class="grid"></div>
+        </div>
+
+        <div class="card">
+          <h3 style="margin:0 0 10px;">Lapor Pembersihan Rak</h3>
+          <form onsubmit="submitReport(event)">
+            <div class="row">
+              <div><label>Rak</label><select id="fSch" required onchange="fillFromSch()"></select></div>
+              <div><label>Nama PJ</label><input id="fPj" required /></div>
+            </div>
+            <div class="row">
+              <div><label>Atasan</label><input id="fSup" required /></div>
+              <div><label>No. WA Atasan</label><input id="fPhone" required placeholder="6281234567890" /></div>
+            </div>
+            <div style="margin-bottom:10px;">
+              <label>Foto Bukti Rak Bersih</label>
+              <input type="file" id="fPhoto" accept="image/*" capture="environment" required onchange="onPhoto(event)" />
+              <img id="fPrev" class="thumb" style="display:none;margin-top:8px;width:110px;height:110px;" alt="Preview" />
+            </div>
+            <div style="margin-bottom:12px;">
+              <label>Catatan</label>
+              <textarea id="fNotes" rows="2" placeholder="Kondisi rak setelah dibersihkan"></textarea>
+            </div>
+            <button type="submit" class="wa" style="width:100%;">Simpan & Kirim WA ke Atasan</button>
+          </form>
+        </div>
+      </div>
+
+      <div class="card">
+        <h3 style="margin:0 0 10px;">Riwayat Laporan</h3>
+        <div style="overflow:auto;"><table><thead><tr><th>Foto</th><th>Tanggal</th><th>Rak</th><th>PJ</th><th>Atasan</th><th>WA</th></tr></thead><tbody id="pjHist"></tbody></table></div>
+      </div>
+    </section>
+
+    <section id="adminSec" class="grid" style="display:none;">
+      <div class="card">
+        <div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:8px;margin-bottom:12px;">
+          <div><h3 style="margin:0;">Pengaturan Jadwal Rak (Senin–Minggu)</h3><div class="muted">Input rak, edit, atau tukar/revisi PJ</div></div>
+          <div class="toolbar">
+            <button class="primary" onclick="openSchModal()">+ Tambah Rak</button>
+            <button onclick="exportJson()">Export JSON</button>
+            <button onclick="exportCsv()">Export CSV</button>
+          </div>
+        </div>
+        <div id="admPills" class="pills"></div>
+        <div style="overflow:auto;"><table><thead><tr><th>Hari</th><th>Rak</th><th>PJ</th><th>Atasan</th><th>Catatan</th><th>Aksi</th></tr></thead><tbody id="admSch"></tbody></table></div>
+      </div>
+
+      <div class="card">
+        <h3 style="margin:0 0 10px;">Rekap Laporan</h3>
+        <div style="overflow:auto;"><table><thead><tr><th>Foto</th><th>Tanggal</th><th>Hari/Rak</th><th>PJ</th><th>Atasan</th><th>Catatan</th><th>WA</th></tr></thead><tbody id="admRep"></tbody></table></div>
+      </div>
+
+      <div class="card">
+        <h3 style="margin:0 0 10px;">Log Revisi / Pertukaran PJ</h3>
+        <div style="overflow:auto;"><table><thead><tr><th>Waktu</th><th>Hari/Rak</th><th>PJ Lama</th><th>PJ Baru</th><th>Alasan</th></tr></thead><tbody id="admSwap"></tbody></table></div>
+      </div>
+    </section>
+  </main>
+
+  <div id="schModal" class="backdrop" onclick="if(event.target===this)closeModal('schModal')">
+    <div class="modal">
+      <h3 id="schTitle" style="margin-top:0;">Tambah Rak</h3>
+      <form onsubmit="saveSch(event)">
+        <input type="hidden" id="sId" />
+        <div class="row">
+          <div><label>Hari</label><select id="sDay"><option>Senin</option><option>Selasa</option><option>Rabu</option><option>Kamis</option><option>Jumat</option><option>Sabtu</option><option>Minggu</option></select></div>
+          <div><label>Kode Rak</label><input id="sCode" required placeholder="RAK-01" /></div>
+        </div>
+        <div class="row">
+          <div><label>Nama Rak</label><input id="sName" required placeholder="Rak Display Utama" /></div>
+          <div><label>Nama PJ</label><input id="sPj" required /></div>
+        </div>
+        <div class="row">
+          <div><label>WA PJ (opsional)</label><input id="sPjPhone" /></div>
+          <div><label>Nama Atasan</label><input id="sSup" required /></div>
+        </div>
+        <div class="row">
+          <div><label>WA Atasan</label><input id="sSupPhone" required placeholder="628..." /></div>
+          <div><label>Catatan</label><input id="sNotes" /></div>
+        </div>
+        <div style="display:flex;justify-content:flex-end;gap:8px;margin-top:12px;">
+          <button type="button" onclick="closeModal('schModal')">Batal</button>
+          <button type="submit" class="primary">Simpan</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <div id="swapModal" class="backdrop" onclick="if(event.target===this)closeModal('swapModal')">
+    <div class="modal">
+      <h3 style="margin-top:0;">Tukar / Revisi PJ</h3>
+      <form onsubmit="saveSwap(event)">
+        <input type="hidden" id="swId" />
+        <p id="swInfo" class="muted"></p>
+        <div class="row">
+          <div><label>PJ Baru</label><input id="swPj" required /></div>
+          <div><label>WA PJ Baru</label><input id="swPhone" /></div>
+        </div>
+        <div><label>Alasan</label><input id="swReason" required placeholder="Tukar shift / izin" /></div>
+        <div style="display:flex;justify-content:flex-end;gap:8px;margin-top:12px;">
+          <button type="button" onclick="closeModal('swapModal')">Batal</button>
+          <button type="submit" class="primary">Simpan Revisi</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <div id="sbModal" class="backdrop" onclick="if(event.target===this)closeModal('sbModal')">
+    <div class="modal">
+      <h3 style="margin-top:0;">Koneksi Supabase</h3>
+      <div class="row">
+        <div><label>Project URL</label><input id="sbUrl" placeholder="https://xxxx.supabase.co" /></div>
+        <div><label>Anon Key</label><input id="sbKey" placeholder="eyJ..." /></div>
+      </div>
+      <div style="display:flex;flex-wrap:wrap;gap:8px;margin-bottom:12px;">
+        <button class="primary" onclick="saveSb()">Simpan & Sync</button>
+        <button onclick="pullSb()">Tarik Data Cloud</button>
+        <button class="danger" onclick="clearSb()">Reset</button>
+      </div>
+      <label>SQL Editor Schema</label>
+      <pre id="sqlBox"></pre>
+    </div>
+  </div>
+
+  <div id="toast" class="toast"></div>
+
+  <script>
+    const DAYS = ['Senin','Selasa','Rabu','Kamis','Jumat','Sabtu','Minggu'];
+    const KEY = 'rakbersih_v2_state';
+    const SBK = 'rakbersih_v2_sb';
+    const SEED = [
+      {id:'s1',day:'Senin',rack_code:'RAK-A1',rack_name:'Rak Depan 1',pj_name:'PJ 1',pj_phone:'',supervisor_name:'Atasan',supervisor_phone:'6281234567890',notes:''},
+      {id:'s2',day:'Selasa',rack_code:'RAK-A2',rack_name:'Rak Depan 2',pj_name:'PJ 2',pj_phone:'',supervisor_name:'Atasan',supervisor_phone:'6281234567890',notes:''},
+      {id:'s3',day:'Rabu',rack_code:'RAK-B1',rack_name:'Rak Tengah 1',pj_name:'PJ 3',pj_phone:'',supervisor_name:'Atasan',supervisor_phone:'6281234567890',notes:''},
+      {id:'s4',day:'Kamis',rack_code:'RAK-B2',rack_name:'Rak Tengah 2',pj_name:'PJ 4',pj_phone:'',supervisor_name:'Atasan',supervisor_phone:'6281234567890',notes:''},
+      {id:'s5',day:'Jumat',rack_code:'RAK-C1',rack_name:'Rak Promo',pj_name:'PJ 5',pj_phone:'',supervisor_name:'Atasan',supervisor_phone:'6281234567890',notes:''},
+      {id:'s6',day:'Sabtu',rack_code:'RAK-C2',rack_name:'Rak Kasir',pj_name:'PJ 6',pj_phone:'',supervisor_name:'Atasan',supervisor_phone:'6281234567890',notes:''},
+      {id:'s7',day:'Minggu',rack_code:'RAK-G1',rack_name:'Rak Gudang',pj_name:'PJ 7',pj_phone:'',supervisor_name:'Atasan',supervisor_phone:'6281234567890',notes:''}
+    ];
+    const SQL_TXT = `create table if not exists public.rak_schedules (id text primary key, day text not null, rack_code text not null, rack_name text not null, pj_name text not null, pj_phone text default '', supervisor_name text not null, supervisor_phone text not null, notes text default '', updated_at timestamptz default now());
+create table if not exists public.rak_reports (id text primary key, schedule_id text not null, report_date date not null, day text not null, rack_code text not null, rack_name text not null, pj_name text not null, supervisor_name text not null, supervisor_phone text not null, photo_url text not null, notes text default '', status text default 'Terkirim', created_at timestamptz default now());
+create table if not exists public.rak_swaps (id text primary key, schedule_id text not null, day text not null, rack_code text not null, old_pj text not null, new_pj text not null, new_pj_phone text default '', reason text not null, created_at timestamptz default now());`;
+
+    let state = JSON.parse(localStorage.getItem(KEY) || 'null') || {schedules:SEED,reports:[],swaps:[],pending:[]};
+    let sb = JSON.parse(localStorage.getItem(SBK) || 'null');
+    let curDay = DAYS[(new Date().getDay()+6)%7];
+    let admDay = 'Semua';
+    let photoData = '';
+
+    const today = () => new Date().toISOString().slice(0,10);
+    const normPhone = p => { let d=(p||'').replace(/\D/g,''); return d.startsWith('0')?'62'+d.slice(1):d; };
+    const esc = s => String(s??'').replace(/[&<>"']/g,m=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m]));
+    function toast(m){const el=document.getElementById('toast');el.textContent=m;el.classList.add('show');clearTimeout(window._t);window._t=setTimeout(()=>el.classList.remove('show'),2600);}
+    function save(){localStorage.setItem(KEY,JSON.stringify(state));refreshHeader();}
+    function refreshHeader(){
+      document.getElementById('pendingN').textContent=state.pending.length;
+      document.getElementById('kPend').textContent=state.pending.length;
+      const dot=document.getElementById('dot'), lbl=document.getElementById('connLabel');
+      if(!sb?.url||!sb?.key){dot.className='dot';lbl.textContent='Lokal';}
+      else if(state.pending.length){dot.className='dot sync';lbl.textContent='Pending';}
+      else{dot.className='dot ok';lbl.textContent='Supabase OK';}
+    }
+    function setRole(r){
+      document.getElementById('pjSec').style.display=r==='pj'?'':'none';
+      document.getElementById('adminSec').style.display=r==='admin'?'':'none';
+      document.getElementById('tPj').classList.toggle('active',r==='pj');
+      document.getElementById('tAdmin').classList.toggle('active',r==='admin');
+      r==='pj'?renderPj():renderAdmin();
+    }
+    function openModal(id){
+      if(id==='sbModal'){sbUrl.value=sb?.url||'';sbKey.value=sb?.key||'';sqlBox.textContent=SQL_TXT;}
+      document.getElementById(id).classList.add('open');
+    }
+    function closeModal(id){document.getElementById(id).classList.remove('open');}
+
+    function renderPj(){
+      const d = repDate.value || today(); repDate.value = d;
+      kDay.textContent = curDay;
+      pjPills.innerHTML = DAYS.map(x=>`<button class="pill ${x===curDay?'active':''}" onclick="curDay='${x}';renderPj()">${x}</button>`).join('');
+      const schDay = state.schedules.filter(s=>s.day===curDay);
+      const done = new Set(state.reports.filter(r=>r.report_date===d).map(r=>r.schedule_id));
+      kTotal.textContent = schDay.length;
+      kDone.textContent = schDay.filter(s=>done.has(s.id)).length;
+      pjList.innerHTML = schDay.map(s=>`<div class="item"><div><strong>${esc(s.rack_code)} — ${esc(s.rack_name)}</strong><div class="muted">PJ: ${esc(s.pj_name)} • Atasan: ${esc(s.supervisor_name)}</div></div><div style="display:flex;gap:8px;align-items:center;"><span class="badge ${done.has(s.id)?'done':'todo'}">${done.has(s.id)?'Sudah':'Belum'}</span><button onclick="pickSch('${s.id}')">Lapor</button></div></div>`).join('') || '<div class="muted">Kosong</div>';
+      const prev = fSch.value;
+      fSch.innerHTML = state.schedules.map(s=>`<option value="${s.id}">[${s.day}] ${esc(s.rack_code)} - ${esc(s.rack_name)}</option>`).join('');
+      if(prev && state.schedules.some(s=>s.id===prev)) fSch.value=prev; else if(schDay[0]) fSch.value=schDay[0].id;
+      fillFromSch();
+      pjHist.innerHTML = state.reports.slice(0,15).map(r=>`<tr><td><img class="thumb" src="${r.photo_url}"/></td><td>${esc(r.report_date)}</td><td>${esc(r.rack_code)}</td><td>${esc(r.pj_name)}</td><td>${esc(r.supervisor_name)}</td><td><button class="wa" onclick="sendWa('${r.id}')">WA</button></td></tr>`).join('') || '<tr><td colspan="6" class="muted">Belum ada laporan</td></tr>';
+    }
+    function pickSch(id){fSch.value=id;fillFromSch();}
+    function fillFromSch(){
+      const s=state.schedules.find(x=>x.id===fSch.value); if(!s) return;
+      fPj.value=s.pj_name; fSup.value=s.supervisor_name; fPhone.value=s.supervisor_phone;
+    }
+    function onPhoto(e){
+      const f=e.target.files?.[0]; if(!f) return;
+      const rd=new FileReader();
+      rd.onload=()=>{
+        const img=new Image();
+        img.onload=()=>{
+          const sc=Math.min(1,900/img.width);
+          const c=document.createElement('canvas'); c.width=img.width*sc; c.height=img.height*sc;
+          c.getContext('2d').drawImage(img,0,0,c.width,c.height);
+          photoData=c.toDataURL('image/jpeg',0.72);
+          fPrev.src=photoData; fPrev.style.display='block';
+        };
+        img.src=rd.result;
+      };
+      rd.readAsDataURL(f);
+    }
+    async function submitReport(e){
+      e.preventDefault();
+      if(!photoData){toast('Pilih foto bukti.');return;}
+      const s=state.schedules.find(x=>x.id===fSch.value); if(!s) return;
+      const r={id:'r-'+Date.now(),schedule_id:s.id,report_date:repDate.value||today(),day:s.day,rack_code:s.rack_code,rack_name:s.rack_name,pj_name:fPj.value.trim(),supervisor_name:fSup.value.trim(),supervisor_phone:normPhone(fPhone.value),photo_url:photoData,notes:fNotes.value.trim(),status:'Terkirim',created_at:new Date().toISOString()};
+      state.reports.unshift(r);
+      state.pending.push({op:'upsert',table:'rak_reports',payload:r});
+      save(); await syncPending(true);
+      photoData=''; fPhoto.value=''; fPrev.style.display='none'; fNotes.value='';
+      renderPj(); sendWa(r.id);
+    }
+    function sendWa(id){
+      const r=state.reports.find(x=>x.id===id); if(!r) return;
+      const txt=['*LAPORAN PEMBERSIHAN RAK*',`Tanggal: ${r.report_date} (${r.day})`,`Rak: ${r.rack_code} - ${r.rack_name}`,`PJ: ${r.pj_name}`,`Atasan: ${r.supervisor_name}`,`Catatan: ${r.notes||'-'}`,r.photo_url.startsWith('http')?`Foto: ${r.photo_url}`:'Foto: lampirkan dari galeri'].join('
+');
+      window.open(`https://wa.me/${r.supervisor_phone}?text=${encodeURIComponent(txt)}`,'_blank','noopener');
+    }
+    function renderAdmin(){
+      admPills.innerHTML=['Semua',...DAYS].map(d=>`<button class="pill ${d===admDay?'active':''}" onclick="admDay='${d}';renderAdmin()">${d}</button>`).join('');
+      const rows=admDay==='Semua'?state.schedules:state.schedules.filter(s=>s.day===admDay);
+      admSch.innerHTML=rows.map(s=>`<tr><td>${esc(s.day)}</td><td><strong>${esc(s.rack_code)}</strong> ${esc(s.rack_name)}</td><td>${esc(s.pj_name)}</td><td>${esc(s.supervisor_name)}<br><span class="muted">${esc(s.supervisor_phone)}</span></td><td>${esc(s.notes||'-')}</td><td><button onclick="openSchModal('${s.id}')">Edit</button> <button onclick="openSwap('${s.id}')">Tukar PJ</button> <button class="danger" onclick="delSch('${s.id}')">Hapus</button></td></tr>`).join('');
+      admRep.innerHTML=state.reports.map(r=>`<tr><td><img class="thumb" src="${r.photo_url}"/></td><td>${esc(r.report_date)}</td><td>${esc(r.day)}/${esc(r.rack_code)}</td><td>${esc(r.pj_name)}</td><td>${esc(r.supervisor_name)}</td><td>${esc(r.notes||'-')}</td><td><button class="wa" onclick="sendWa('${r.id}')">WA</button></td></tr>`).join('');
+      admSwap.innerHTML=state.swaps.map(sw=>`<tr><td>${esc((sw.created_at||'').slice(0,16).replace('T',' '))}</td><td>${esc(sw.day)}/${esc(sw.rack_code)}</td><td>${esc(sw.old_pj)}</td><td><strong>${esc(sw.new_pj)}</strong></td><td>${esc(sw.reason)}</td></tr>`).join('');
+    }
+    function openSchModal(id=''){
+      sId.value=id; schTitle.textContent=id?'Edit Rak':'Tambah Rak';
+      if(id){const s=state.schedules.find(x=>x.id===id);sDay.value=s.day;sCode.value=s.rack_code;sName.value=s.rack_name;sPj.value=s.pj_name;sPjPhone.value=s.pj_phone||'';sSup.value=s.supervisor_name;sSupPhone.value=s.supervisor_phone;sNotes.value=s.notes||'';}
+      openModal('schModal');
+    }
+    function saveSch(e){
+      e.preventDefault();
+      const id=sId.value||('s-'+Date.now());
+      const item={id,day:sDay.value,rack_code:sCode.value.trim(),rack_name:sName.value.trim(),pj_name:sPj.value.trim(),pj_phone:normPhone(sPjPhone.value),supervisor_name:sSup.value.trim(),supervisor_phone:normPhone(sSupPhone.value),notes:sNotes.value.trim(),updated_at:new Date().toISOString()};
+      const i=state.schedules.findIndex(x=>x.id===id); if(i>=0)state.schedules[i]=item; else state.schedules.push(item);
+      state.pending.push({op:'upsert',table:'rak_schedules',payload:item});
+      save(); syncPending(true); closeModal('schModal'); renderAdmin(); toast('Tersimpan.');
+    }
+    function delSch(id){if(!confirm('Hapus rak?'))return;state.schedules=state.schedules.filter(x=>x.id!==id);state.pending.push({op:'delete',table:'rak_schedules',payload:{id}});save();syncPending(true);renderAdmin();}
+    function openSwap(id){const s=state.schedules.find(x=>x.id===id);swId.value=id;swInfo.textContent=`${s.day} • ${s.rack_code} (PJ: ${s.pj_name})`;swPj.value='';swPhone.value='';swReason.value='';openModal('swapModal');}
+    function saveSwap(e){
+      e.preventDefault();const s=state.schedules.find(x=>x.id===swId.value);if(!s)return;
+      const old=s.pj_name;s.pj_name=swPj.value.trim();if(swPhone.value)s.pj_phone=normPhone(swPhone.value);
+      const sw={id:'sw-'+Date.now(),schedule_id:s.id,day:s.day,rack_code:s.rack_code,old_pj:old,new_pj:s.pj_name,new_pj_phone:s.pj_phone,reason:swReason.value.trim(),created_at:new Date().toISOString()};
+      state.swaps.unshift(sw);
+      state.pending.push({op:'upsert',table:'rak_schedules',payload:s},{op:'upsert',table:'rak_swaps',payload:sw});
+      save(); syncPending(true); closeModal('swapModal'); renderAdmin(); toast('Revisi PJ tersimpan.');
+    }
+    function saveSb(){sb={url:sbUrl.value.trim().replace(/\/+$/,''),key:sbKey.value.trim()};localStorage.setItem(SBK,JSON.stringify(sb));refreshHeader();syncPending();}
+    function clearSb(){sb=null;localStorage.removeItem(SBK);refreshHeader();toast('Direset.');}
+    async function uploadFoto(r){
+      if(!sb||!r.photo_url.startsWith('data:'))return r.photo_url;
+      try{
+        const blob=await(await fetch(r.photo_url)).blob();
+        const path=`${r.report_date}/${r.id}.jpg`;
+        const res=await fetch(`${sb.url}/storage/v1/object/rak-photos/${path}`,{method:'POST',headers:{apikey:sb.key,Authorization:`Bearer ${sb.key}`,'Content-Type':'image/jpeg','x-upsert':'true'},body:blob});
+        return res.ok?`${sb.url}/storage/v1/object/public/rak-photos/${path}`:r.photo_url;
+      }catch{return r.photo_url;}
+    }
+    async function syncPending(silent=false){
+      refreshHeader();
+      if(!sb?.url||!sb?.key||!state.pending.length)return;
+      const rem=[];
+      for(const it of state.pending){
+        try{
+          let p={...it.payload};
+          if(it.table==='rak_reports'&&it.op==='upsert'){p.photo_url=await uploadFoto(p);const idx=state.reports.findIndex(x=>x.id===p.id);if(idx>=0)state.reports[idx].photo_url=p.photo_url;}
+          const ep=it.op==='delete'?`${sb.url}/rest/v1/${it.table}?id=eq.${encodeURIComponent(p.id)}`:`${sb.url}/rest/v1/${it.table}?on_conflict=id`;
+          const res=await fetch(ep,{method:it.op==='delete'?'DELETE':'POST',headers:{apikey:sb.key,Authorization:`Bearer ${sb.key}`,'Content-Type':'application/json',Prefer:it.op==='delete'?'return=minimal':'resolution=merge-duplicates,return=minimal'},body:it.op==='delete'?undefined:JSON.stringify(p)});
+          if(!res.ok)rem.push(it);
+        }catch{rem.push(it);}
+      }
+      state.pending=rem; save();
+      if(!silent)toast(rem.length?'Masih ada antrean sync.':'Sinkronisasi selesai.');
+    }
+    async function pullSb(){
+      if(!sb?.url||!sb?.key){toast('Isi Supabase dulu.');return;}
+      try{
+        const h={apikey:sb.key,Authorization:`Bearer ${sb.key}`};
+        const [sch,rep,swp]=await Promise.all([fetch(`${sb.url}/rest/v1/rak_schedules?select=*`,{headers:h}).then(r=>r.json()),fetch(`${sb.url}/rest/v1/rak_reports?select=*&order=created_at.desc`,{headers:h}).then(r=>r.json()),fetch(`${sb.url}/rest/v1/rak_swaps?select=*&order=created_at.desc`,{headers:h}).then(r=>r.json())]);
+        if(Array.isArray(sch)&&sch.length)state.schedules=sch;
+        if(Array.isArray(rep))state.reports=rep;
+        if(Array.isArray(swp))state.swaps=swp;
+        save();renderPj();renderAdmin();toast('Data ditarik.');
+      }catch{toast('Gagal tarik data.');}
+    }
+    function exportJson(){dl('rakbersih-v2.json',JSON.stringify(state,null,2),'application/json');}
+    function exportCsv(){const h=['id','report_date','day','rack_code','rack_name','pj_name','supervisor_name','supervisor_phone','notes'];dl('laporan-rak.csv',[h.join(',')].concat(state.reports.map(r=>h.map(k=>`"${String(r[k]??'').replace(/"/g,'""')}"`).join(','))).join('
+'),'text/csv');}
+    function dl(n,c,m){const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([c],{type:m}));a.download=n;a.click();}
+
+    repDate.value=today(); refreshHeader(); renderPj();
+    window.addEventListener('online',()=>syncPending(true));
+  </script>
+</body>
+</html>
