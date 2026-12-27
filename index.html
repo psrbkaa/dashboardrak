@@ -2,188 +2,492 @@
 <html lang="id">
 <head>
   <meta charset="utf-8" />
-  <meta name="viewport" content="width=device-width,initial-scale=1" />
-  <title>RakBersih v2 — Jadwal & Laporan Rak</title>
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover" />
+  <title>Dashboard Kebersihan Rak</title>
   <style>
     :root {
-      --bg:#f4f6f8; --card:#fff; --text:#0f172a; --muted:#64748b; --line:#e2e8f0;
-      --brand:#0f766e; --wa:#16a34a; --warn:#d97706; --danger:#dc2626; --r:12px;
+      --red:#b91c1c;
+      --red-dark:#991b1b;
+      --red-soft:#fef2f2;
+      --yellow:#eab308;
+      --yellow-bright:#facc15;
+      --yellow-soft:#fefce8;
+      --white:#ffffff;
+      --bg:#fffdf7;
+      --text:#1f2937;
+      --muted:#6b7280;
+      --line:#f3e8d2;
+      --ok:#15803d;
+      --ok-soft:#dcfce7;
+      --warn:#a16207;
+      --warn-soft:#fef9c3;
+      --r:16px;
+      --ease:cubic-bezier(.22,1,.36,1);
     }
-    *{box-sizing:border-box}
-    body{margin:0;font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;background:var(--bg);color:var(--text)}
-    header{position:sticky;top:0;z-index:20;background:var(--card);border-bottom:1px solid var(--line);padding:12px 16px;display:flex;flex-wrap:wrap;gap:10px;justify-content:space-between;align-items:center}
-    .brand{display:flex;align-items:center;gap:8px;font-weight:800}
-    .dot{width:10px;height:10px;border-radius:99px;background:var(--danger)}
-    .dot.ok{background:var(--wa)} .dot.sync{background:var(--warn)}
-    .toolbar{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
-    button,input,select,textarea{font:inherit;border:1px solid var(--line);border-radius:8px;padding:8px 10px;background:#fff;color:var(--text)}
-    button{cursor:pointer;font-weight:600}
-    button.primary{background:var(--brand);color:#fff;border-color:var(--brand)}
-    button.wa{background:var(--wa);color:#fff;border-color:var(--wa)}
-    button.danger{color:var(--danger);border-color:#fecaca}
-    .tabs{display:flex;gap:4px;background:#f1f5f9;padding:4px;border-radius:10px}
-    .tab{border:none;background:transparent;color:var(--muted);padding:6px 12px;border-radius:7px}
-    .tab.active{background:#fff;color:var(--text);box-shadow:0 1px 2px rgba(0,0,0,.06)}
-    main{max-width:1160px;margin:18px auto;padding:0 16px 40px}
-    .grid{display:grid;gap:14px}
+    *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+    html,body{margin:0;padding:0;scroll-behavior:smooth}
+    body{
+      font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;
+      background:linear-gradient(180deg,var(--red-soft) 0%,var(--bg) 240px);
+      color:var(--text);
+      min-height:100dvh;
+    }
+
+    @keyframes fadeUp {
+      from { opacity:0; transform:translateY(10px); }
+      to { opacity:1; transform:translateY(0); }
+    }
+    @keyframes modalIn {
+      from { opacity:0; transform:translateY(18px) scale(.97); }
+      to { opacity:1; transform:translateY(0) scale(1); }
+    }
+    .anim-view { animation:fadeUp .28s var(--ease) both; }
+
+    header{
+      position:sticky;top:0;z-index:30;
+      background:rgba(255,255,255,.94);
+      backdrop-filter:blur(10px);
+      border-bottom:3px solid var(--yellow-bright);
+      box-shadow:0 2px 12px rgba(185,28,28,.07);
+      padding:10px 14px;
+      display:flex;flex-wrap:wrap;gap:8px;justify-content:space-between;align-items:center;
+    }
+    .branch-asia{display:inline-flex;align-items:center;gap:6px;padding:3px 9px;border-radius:99px;background:#ecfdf5;border:1px solid #86efac;color:#166534;font-size:11.5px;font-weight:800;white-space:nowrap}
+    .branch-dot{width:8px;height:8px;border-radius:99px;background:#16a34a;display:inline-block;flex-shrink:0}
+    .brand{display:flex;align-items:center;gap:8px;font-weight:800;color:var(--red-dark);font-size:15px}
+    .brand-mark{
+      width:30px;height:30px;border-radius:9px;
+      background:var(--red);color:var(--yellow-bright);
+      display:grid;place-items:center;font-size:13px;font-weight:900;
+      box-shadow:0 2px 6px rgba(185,28,28,.25);
+    }
+    .dot{width:9px;height:9px;border-radius:99px;background:var(--red);flex-shrink:0}
+    .dot.ok{background:var(--ok)} .dot.sync{background:var(--yellow)}
+    .toolbar{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+
+    button,input,select,textarea{
+      font:inherit;border:1px solid #e5d8be;border-radius:10px;
+      padding:10px 12px;background:var(--white);color:var(--text);
+      transition:border-color .18s var(--ease), box-shadow .18s var(--ease), transform .16s var(--ease), background .18s var(--ease);
+    }
+    input,select,textarea{width:100%;min-height:42px}
+    textarea{min-height:76px;resize:vertical}
+    button:focus,input:focus,select:focus,textarea:focus{
+      outline:none;border-color:var(--red);box-shadow:0 0 0 3px rgba(234,179,8,.32);
+    }
+    button{cursor:pointer;font-weight:700;min-height:40px;display:inline-flex;align-items:center;justify-content:center;gap:6px}
+    button:active{transform:scale(.97)}
+    button.primary{background:var(--red);color:var(--white);border-color:var(--red)}
+    button.primary:hover{background:var(--red-dark)}
+    button.accent{background:var(--yellow-bright);color:#450a0a;border-color:#eab308}
+    button.accent:hover{background:#fde047}
+    button.ghost-danger{color:var(--red-dark);background:var(--red-soft);border-color:#fecaca}
+    button:disabled{opacity:.52;cursor:not-allowed;transform:none}
+
+    main{max-width:1160px;margin:16px auto;padding:0 14px 92px}
+    .card{
+      background:var(--white);border:1px solid var(--line);
+      border-radius:var(--r);padding:16px;
+      box-shadow:0 4px 18px rgba(185,28,28,.045);
+    }
+    .grid{display:grid;gap:12px}
     .cols-2{grid-template-columns:repeat(auto-fit,minmax(310px,1fr))}
-    .cols-4{grid-template-columns:repeat(auto-fit,minmax(170px,1fr))}
-    .card{background:var(--card);border:1px solid var(--line);border-radius:var(--r);padding:16px}
-    .kpi{font-size:24px;font-weight:800;margin-top:2px}
-    .muted{color:var(--muted);font-size:13px}
-    .pills{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:12px}
-    .pill{padding:6px 12px;border-radius:99px;border:1px solid var(--line);background:#fff;font-size:13px}
-    .pill.active{background:var(--brand);color:#fff;border-color:var(--brand)}
-    .item{border:1px solid var(--line);border-radius:10px;padding:12px;display:flex;flex-wrap:wrap;gap:10px;justify-content:space-between;align-items:center}
-    .badge{padding:2px 8px;border-radius:99px;font-size:12px;font-weight:700}
-    .done{background:#dcfce7;color:#166534} .todo{background:#fef3c7;color:#92400e}
-    table{width:100%;border-collapse:collapse;font-size:13px}
-    th,td{padding:9px 8px;border-bottom:1px solid var(--line);text-align:left;vertical-align:top}
-    th{color:var(--muted)}
-    .thumb{width:56px;height:56px;object-fit:cover;border-radius:8px;border:1px solid var(--line)}
-    .row{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:10px;margin-bottom:10px}
-    label{display:block;font-size:12px;font-weight:700;color:var(--muted);margin-bottom:4px}
-    .backdrop{position:fixed;inset:0;background:rgba(0,0,0,.45);display:none;align-items:center;justify-content:center;padding:16px;z-index:50}
+    .cols-4{grid-template-columns:repeat(auto-fit,minmax(145px,1fr))}
+    .kpi{font-size:24px;font-weight:900;color:var(--red-dark);margin-top:4px}
+    .muted{color:var(--muted);font-size:12.5px}
+    .row{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:10px;margin-bottom:10px}
+    .filter-bar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:12px}
+    .filter-bar .f-item{flex:1 1 180px;min-width:160px}
+    label{display:block;font-size:12px;font-weight:700;color:var(--red-dark);margin-bottom:4px}
+
+    .auth-wrap{max-width:420px;margin:28px auto}
+    .auth-banner{
+      background:linear-gradient(135deg,var(--red) 0%,var(--red-dark) 100%);
+      color:var(--white);padding:20px;border-radius:var(--r) var(--r) 0 0;
+      border-bottom:4px solid var(--yellow-bright);
+    }
+    .auth-body{
+      background:var(--white);border:1px solid var(--line);border-top:none;
+      border-radius:0 0 var(--r) var(--r);padding:20px;
+      box-shadow:0 10px 28px rgba(185,28,28,.08);
+    }
+    .admin-subtle-bar{
+      margin-top:16px;padding-top:12px;border-top:1px dashed #e5d8be;
+      display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;
+    }
+    .link-subtle{
+      background:transparent;border:none;padding:4px 6px;min-height:auto;font-size:12px;
+      color:var(--muted);text-decoration:underline;font-weight:600;
+    }
+    .link-subtle:hover{color:var(--red-dark)}
+    .mode-pill{
+      display:inline-flex;align-items:center;gap:6px;
+      background:var(--yellow-soft);color:#713f12;border:1px solid #fde047;
+      padding:3px 10px;border-radius:99px;font-size:11px;font-weight:800;
+    }
+
+    .tabs{display:flex;gap:6px;overflow-x:auto;padding-bottom:2px;margin-bottom:12px}
+    .tab-btn{
+      background:var(--white);border:1px solid #e5d8be;color:var(--muted);
+      border-radius:99px;padding:8px 14px;font-size:13px;white-space:nowrap;min-height:38px;
+    }
+    .tab-btn.active{background:var(--red);color:var(--white);border-color:var(--red);box-shadow:0 2px 8px rgba(185,28,28,.22)}
+    .tab-pane{display:none}
+    .tab-pane.active{display:block;animation:fadeUp .24s var(--ease) both}
+
+    .pills{display:flex;flex-wrap:nowrap;overflow-x:auto;gap:6px;margin-bottom:10px;padding-bottom:4px}
+    .pill{padding:6px 12px;border-radius:99px;border:1px solid #e5d8be;background:var(--white);font-size:12.5px;min-height:34px;white-space:nowrap}
+    .pill.active{background:var(--red);color:var(--white);border-color:var(--red)}
+
+    .badge{display:inline-block;padding:3px 9px;border-radius:99px;font-size:11.5px;font-weight:800;white-space:nowrap}
+    .b-wait{background:var(--warn-soft);color:var(--warn);border:1px solid #fde047}
+    .b-acc{background:var(--yellow-soft);color:#854d0e;border:1px solid #facc15}
+    .b-done{background:var(--ok-soft);color:var(--ok);border:1px solid #86efac}
+    .b-rev{background:var(--red-soft);color:var(--red-dark);border:1px solid #fca5a5}
+
+    .table-wrap{overflow-x:auto;-webkit-overflow-scrolling:touch;border-radius:10px}
+    table{width:100%;border-collapse:collapse;font-size:13px;min-width:600px}
+    th,td{padding:10px 8px;border-bottom:1px solid var(--line);text-align:left;vertical-align:top}
+    th{color:var(--red-dark);background:var(--yellow-soft);font-size:12px}
+    .pair{display:flex;gap:6px}
+    .thumb{width:64px;height:64px;object-fit:cover;border-radius:8px;border:2px solid var(--yellow-bright);flex-shrink:0}
+
+    .lock-box{
+      background:var(--yellow-soft);border:1px dashed var(--yellow);
+      color:#713f12;border-radius:12px;padding:12px;font-size:13px;margin-bottom:10px;
+    }
+
+    .backdrop{
+      position:fixed;inset:0;background:rgba(31,41,55,.48);backdrop-filter:blur(3px);
+      display:none;align-items:flex-end;justify-content:center;padding:0;z-index:60;
+    }
     .backdrop.open{display:flex}
-    .modal{background:#fff;border-radius:var(--r);max-width:620px;width:100%;max-height:90vh;overflow:auto;padding:20px}
-    pre{background:#0f172a;color:#e2e8f0;padding:12px;border-radius:8px;overflow:auto;font-size:12px}
-    .toast{position:fixed;bottom:18px;right:18px;background:#0f172a;color:#fff;padding:10px 14px;border-radius:10px;font-size:13px;display:none;z-index:80}
-    .toast.show{display:block}
+    .modal{
+      background:var(--white);border-radius:20px 20px 0 0;border-top:4px solid var(--red);
+      width:100%;max-width:720px;max-height:90dvh;overflow:auto;padding:18px 18px 24px;
+      animation:modalIn .26s var(--ease) both;
+    }
+    @media(min-width:640px){
+      .backdrop{align-items:center;padding:16px}
+      .modal{border-radius:16px}
+    }
+
+    pre{background:#1f2937;color:#fef08a;padding:12px;border-radius:10px;overflow:auto;font-size:11.5px}
+
+    .bottom-nav{
+      display:none;
+      position:fixed;bottom:0;left:0;right:0;z-index:40;
+      background:rgba(255,255,255,.96);backdrop-filter:blur(10px);
+      border-top:2px solid var(--yellow-bright);
+      box-shadow:0 -4px 16px rgba(0,0,0,.06);
+      padding:6px 8px calc(6px + env(safe-area-inset-bottom));
+      justify-content:space-around;gap:4px;
+    }
+    .bnav-btn{
+      flex:1;background:transparent;border:none;color:var(--muted);
+      font-size:11px;font-weight:700;min-height:46px;padding:4px 6px;
+      display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;border-radius:10px;
+    }
+    .bnav-btn.active{background:var(--red-soft);color:var(--red-dark)}
+    .bnav-ico{font-size:16px;line-height:1}
+
+    .toast{
+      position:fixed;bottom:78px;left:50%;transform:translateX(-50%) translateY(10px);
+      background:var(--red-dark);color:var(--white);border-left:4px solid var(--yellow-bright);
+      padding:10px 16px;border-radius:12px;font-size:13px;font-weight:600;
+      opacity:0;pointer-events:none;transition:opacity .22s var(--ease), transform .22s var(--ease);
+      z-index:90;max-width:90vw;text-align:center;box-shadow:0 8px 24px rgba(0,0,0,.22);
+    }
+    .toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
+
+    @media(max-width:640px){
+      header{padding:9px 12px}
+      .hide-xs{display:none !important}
+      .toolbar button{padding:7px 10px;font-size:12px;min-height:36px}
+      main{padding:0 10px 96px;margin-top:12px}
+      .card{padding:14px}
+      .kpi{font-size:21px}
+      .bottom-nav.visible{display:flex}
+      .desktop-tabs{display:none !important}
+    }
   </style>
 </head>
 <body>
   <header>
     <div class="brand">
+      <span class="brand-mark">RB</span>
+      <span>Dashboard Kebersihan Rak</span>
+      <span class="branch-asia" title="Cabang Asia"><span class="branch-dot"></span><span>Cabang Asia</span></span>
+      <span id="weekBadge" class="badge b-acc"></span>
       <span id="dot" class="dot"></span>
-      <span>RakBersih v2</span>
-      <span id="connLabel" class="muted">Lokal</span>
+      <span id="connLabel" class="muted hide-xs">Lokal</span>
     </div>
     <div class="toolbar">
-      <div class="tabs">
-        <button id="tPj" class="tab active" onclick="setRole('pj')">Dashboard PJ</button>
-        <button id="tAdmin" class="tab" onclick="setRole('admin')">Dashboard Admin</button>
-      </div>
+      <span id="sessionBadge" class="mode-pill hide-xs" style="display:none;"></span>
       <button onclick="syncPending()">Sync (<span id="pendingN">0</span>)</button>
-      <button onclick="openModal('sbModal')">Supabase</button>
+      <button class="accent" onclick="openModal('sbModal')">Supabase</button>
+      <button id="btnLogout" class="ghost-danger" style="display:none;" onclick="logout()">Keluar</button>
     </div>
   </header>
 
   <main>
-    <section id="pjSec" class="grid">
+    <!-- LOGIN -->
+    <section id="loginView" class="auth-wrap anim-view">
+      <div class="auth-banner">
+        <div style="display:flex;flex-wrap:wrap;gap:6px;align-items:center;"><div class="mode-pill" id="loginModePill">Portal Anggota</div><div class="branch-asia"><span class="branch-dot"></span><span>Cabang Asia</span></div></div>
+        <h2 style="margin:8px 0 4px;" id="loginTitle">Masuk Akun Anggota</h2>
+        <div style="font-size:13px;opacity:.92;" id="loginSubtitle">
+          Gunakan username & password yang dibuatkan oleh Admin.
+        </div>
+      </div>
+      <div class="auth-body">
+        <form onsubmit="doLogin(event)">
+          <div style="margin-bottom:10px;">
+            <label id="idLabel">Username Anggota</label>
+            <input type="text" id="loginId" required placeholder="contoh: budi" autocomplete="username" autocapitalize="none" />
+          </div>
+          <div style="margin-bottom:14px;">
+            <label id="passLabel">Password</label>
+            <input type="password" id="loginPass" required placeholder="Masukkan password / PIN" autocomplete="current-password" />
+          </div>
+          <button type="submit" class="primary" style="width:100%;" id="loginBtn">Masuk Dashboard Anggota</button>
+        </form>
+
+        <div class="admin-subtle-bar">
+          <span class="muted" id="loginHint"></span>
+          <button type="button" class="link-subtle" id="toggleAdminModeBtn" onclick="toggleAdminLoginMode()">
+            Akses Admin
+          </button>
+        </div>
+      </div>
+    </section>
+
+    <!-- DASHBOARD ADMIN -->
+    <section id="adminDash" class="grid anim-view" style="display:none;">
       <div class="grid cols-4">
-        <div class="card"><div class="muted">Hari Aktif</div><div id="kDay" class="kpi">-</div></div>
-        <div class="card"><div class="muted">Rak Hari Ini</div><div id="kTotal" class="kpi">0</div></div>
-        <div class="card"><div class="muted">Sudah Lapor</div><div id="kDone" class="kpi">0</div></div>
-        <div class="card"><div class="muted">Antre Sync</div><div id="kPend" class="kpi">0</div></div>
+        <div class="card"><div class="muted">Anggota Aktif</div><div id="aKpiMembers" class="kpi">0</div></div>
+        <div class="card"><div class="muted">Tugas Minggu Ini</div><div id="aKpiTotal" class="kpi">0</div></div>
+        <div class="card"><div class="muted">Wajib Foto</div><div id="aKpiPendingPhoto" class="kpi">0</div></div>
+        <div class="card"><div class="muted">Laporan Masuk</div><div id="aKpiRep" class="kpi">0</div></div>
       </div>
 
-      <div class="grid cols-2">
+      <div class="tabs desktop-tabs" id="admDesktopTabs">
+        <button class="tab-btn active" onclick="switchAdmTab('tugas',this)">📋 Pembagian Rak</button>
+        <button class="tab-btn" onclick="switchAdmTab('laporan',this)">📸 Laporan Foto</button>
+        <button class="tab-btn" onclick="switchAdmTab('revisi',this)">🔄 Log Revisi</button>
+      </div>
+
+      <div id="admTab-tugas" class="tab-pane active">
+        <div class="card">
+          <div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:8px;margin-bottom:12px;">
+            <div>
+              <h3 style="margin:0;color:var(--red-dark);">Pembagian Rak Mingguan</h3>
+              <div class="muted">Otomatis kirim tugas baru tiap minggu dengan jobdesk sama • Filter per PJ Department</div>
+            </div>
+            <div class="toolbar">
+              <button class="primary" onclick="openAssignModal()">+ Tugas Rak</button>
+              <button class="accent" onclick="openModal('memberModal')">Kelola Akun</button>
+              <button onclick="forceWeeklyRollover()">Generate Minggu Baru</button>
+              <button onclick="pullSb()">Tarik Cloud</button>
+            </div>
+          </div>
+
+          <div class="filter-bar">
+            <div class="f-item">
+              <label>Pilih PJ Department</label>
+              <select id="admPjFilter" onchange="renderAdmin()"></select>
+            </div>
+            <div class="f-item">
+              <label>Minggu Siklus</label>
+              <select id="admAssignWeekFilter" onchange="renderAdmin()"></select>
+            </div>
+          </div>
+
+          <div id="admDayPills" class="pills"></div>
+          <div class="table-wrap">
+            <table>
+              <thead><tr><th>Hari</th><th>Rak & Jobdesk</th><th>Anggota</th><th>PJ Department</th><th>Status</th><th>Aksi</th></tr></thead>
+              <tbody id="admAssignBody"></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+
+      <div id="admTab-laporan" class="tab-pane">
+        <div class="card">
+          <div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:8px;margin-bottom:10px;">
+            <h3 style="margin:0;color:var(--red-dark);">Laporan Foto Masuk</h3>
+          </div>
+          <div class="filter-bar">
+            <div class="f-item">
+              <label>Pilih PJ Department</label>
+              <select id="admRepPjFilter" onchange="renderAdmin()"></select>
+            </div>
+            <div class="f-item">
+              <label>Filter Minggu</label>
+              <select id="admWeekFilter" onchange="renderAdmin()"></select>
+            </div>
+          </div>
+          <div class="table-wrap">
+            <table>
+              <thead><tr><th>Foto</th><th>Minggu / Tgl</th><th>Hari / Rak</th><th>Anggota / PJ</th><th>Catatan</th><th>Review</th><th>Aksi</th></tr></thead>
+              <tbody id="admRepBody"></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+
+      <div id="admTab-revisi" class="tab-pane">
+        <div class="card">
+          <div class="filter-bar">
+            <div class="f-item" style="max-width:280px;">
+              <label>Filter PJ Department</label>
+              <select id="admSwapPjFilter" onchange="renderAdmin()"></select>
+            </div>
+          </div>
+          <h3 style="margin:0 0 10px;color:var(--red-dark);">Log Revisi / Pertukaran Anggota</h3>
+          <div class="table-wrap">
+            <table>
+              <thead><tr><th>Waktu</th><th>Minggu</th><th>Hari / Rak</th><th>PJ Dept</th><th>Dari</th><th>Ke</th><th>Alasan</th></tr></thead>
+              <tbody id="admSwapBody"></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- DASHBOARD ANGGOTA -->
+    <section id="memberDash" class="grid anim-view" style="display:none;">
+      <div class="grid cols-4">
+        <div class="card"><div class="muted">Tugas Minggu Ini</div><div id="mKpiTotal" class="kpi">0</div></div>
+        <div class="card"><div class="muted">Perlu Diterima</div><div id="mKpiWait" class="kpi">0</div></div>
+        <div class="card"><div class="muted">Wajib Upload Foto</div><div id="mKpiNeedPhoto" class="kpi">0</div></div>
+        <div class="card"><div class="muted">Selesai</div><div id="mKpiDone" class="kpi">0</div></div>
+      </div>
+
+      <div class="tabs desktop-tabs" id="memDesktopTabs">
+        <button class="tab-btn active" onclick="switchMemTab('tugas',this)">📋 Tugas Saya</button>
+        <button class="tab-btn" onclick="switchMemTab('upload',this)">📸 Upload Foto</button>
+        <button class="tab-btn" onclick="switchMemTab('riwayat',this)">🗂️ Riwayat</button>
+      </div>
+
+      <div id="memTab-tugas" class="tab-pane active">
         <div class="card">
           <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:10px;">
-            <div><h3 style="margin:0;">Jadwal Rak</h3><div class="muted">Pilih hari untuk melapor</div></div>
-            <input type="date" id="repDate" onchange="renderPj()" />
+            <div>
+              <h3 style="margin:0;color:var(--red-dark);">Tugas Rak Mingguan Saya</h3>
+              <div class="muted">Tekan <strong>Terima Tugas</strong> dulu untuk membuka upload foto.</div>
+            </div>
+            <button onclick="pullSb()">Refresh</button>
           </div>
-          <div id="pjPills" class="pills"></div>
-          <div id="pjList" class="grid"></div>
+          <div class="filter-bar">
+            <div class="f-item" style="max-width:300px;">
+              <label>Pilih PJ Department</label>
+              <select id="memPjFilter" onchange="renderMember()"></select>
+            </div>
+          </div>
+          <div id="memberTaskList" class="grid"></div>
         </div>
+      </div>
 
+      <div id="memTab-upload" class="tab-pane">
         <div class="card">
-          <h3 style="margin:0 0 10px;">Lapor Pembersihan Rak</h3>
-          <form onsubmit="submitReport(event)">
+          <h3 style="margin:0 0 10px;color:var(--red-dark);">Form Upload Foto (Sebelum & Sesudah)</h3>
+          <div id="uploadLockNotice" class="lock-box" style="display:none;">
+            🔒 Foto hanya dapat diinput setelah Anda menekan <strong>Terima Tugas</strong> pada tab <strong>Tugas Saya</strong>.
+          </div>
+          <form id="memberReportForm" onsubmit="submitMemberReport(event)">
             <div class="row">
-              <div><label>Rak</label><select id="fSch" required onchange="fillFromSch()"></select></div>
-              <div><label>Nama PJ</label><input id="fPj" required /></div>
+              <div><label>Pilih Tugas Minggu Ini (Sudah Diterima)</label><select id="mTaskSelect" required onchange="syncUploadLock()"></select></div>
+              <div><label>Tanggal</label><input type="date" id="mDate" required /></div>
             </div>
             <div class="row">
-              <div><label>Atasan</label><input id="fSup" required /></div>
-              <div><label>No. WA Atasan</label><input id="fPhone" required placeholder="6281234567890" /></div>
-            </div>
-            <div style="margin-bottom:10px;">
-              <label>Foto Bukti Rak Bersih</label>
-              <input type="file" id="fPhoto" accept="image/*" capture="environment" required onchange="onPhoto(event)" />
-              <img id="fPrev" class="thumb" style="display:none;margin-top:8px;width:110px;height:110px;" alt="Preview" />
+              <div>
+                <label>Foto SEBELUM (Wajib)</label>
+                <input type="file" id="mBeforeFile" accept="image/*" capture="environment" required onchange="compressImg(event,'before')" />
+                <img id="mBeforePrev" class="thumb" style="display:none;margin-top:8px;width:110px;height:110px;" />
+              </div>
+              <div>
+                <label>Foto SESUDAH (Wajib)</label>
+                <input type="file" id="mAfterFile" accept="image/*" capture="environment" required onchange="compressImg(event,'after')" />
+                <img id="mAfterPrev" class="thumb" style="display:none;margin-top:8px;width:110px;height:110px;" />
+              </div>
             </div>
             <div style="margin-bottom:12px;">
-              <label>Catatan</label>
-              <textarea id="fNotes" rows="2" placeholder="Kondisi rak setelah dibersihkan"></textarea>
+              <label>Catatan Hasil Pembersihan</label>
+              <textarea id="mNotes" rows="2" placeholder="Contoh: Debu rak atas-bawah sudah dibersihkan, label rapi."></textarea>
             </div>
-            <button type="submit" class="wa" style="width:100%;">Simpan & Kirim WA ke Atasan</button>
+            <button type="submit" id="mSubmitBtn" class="primary" style="width:100%;">Kirim Laporan Mingguan ke Admin</button>
           </form>
         </div>
       </div>
 
-      <div class="card">
-        <h3 style="margin:0 0 10px;">Riwayat Laporan</h3>
-        <div style="overflow:auto;"><table><thead><tr><th>Foto</th><th>Tanggal</th><th>Rak</th><th>PJ</th><th>Atasan</th><th>WA</th></tr></thead><tbody id="pjHist"></tbody></table></div>
-      </div>
-    </section>
-
-    <section id="adminSec" class="grid" style="display:none;">
-      <div class="card">
-        <div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:8px;margin-bottom:12px;">
-          <div><h3 style="margin:0;">Pengaturan Jadwal Rak (Senin–Minggu)</h3><div class="muted">Input rak, edit, atau tukar/revisi PJ</div></div>
-          <div class="toolbar">
-            <button class="primary" onclick="openSchModal()">+ Tambah Rak</button>
-            <button onclick="exportJson()">Export JSON</button>
-            <button onclick="exportCsv()">Export CSV</button>
+      <div id="memTab-riwayat" class="tab-pane">
+        <div class="card">
+          <h3 style="margin:0 0 10px;color:var(--red-dark);">Riwayat Laporan Saya</h3>
+          <div class="table-wrap">
+            <table>
+              <thead><tr><th>Sebelum & Sesudah</th><th>Minggu / Tanggal</th><th>Rak / PJ Dept</th><th>Catatan</th><th>Status Admin</th></tr></thead>
+              <tbody id="memberRepBody"></tbody>
+            </table>
           </div>
         </div>
-        <div id="admPills" class="pills"></div>
-        <div style="overflow:auto;"><table><thead><tr><th>Hari</th><th>Rak</th><th>PJ</th><th>Atasan</th><th>Catatan</th><th>Aksi</th></tr></thead><tbody id="admSch"></tbody></table></div>
-      </div>
-
-      <div class="card">
-        <h3 style="margin:0 0 10px;">Rekap Laporan</h3>
-        <div style="overflow:auto;"><table><thead><tr><th>Foto</th><th>Tanggal</th><th>Hari/Rak</th><th>PJ</th><th>Atasan</th><th>Catatan</th><th>WA</th></tr></thead><tbody id="admRep"></tbody></table></div>
-      </div>
-
-      <div class="card">
-        <h3 style="margin:0 0 10px;">Log Revisi / Pertukaran PJ</h3>
-        <div style="overflow:auto;"><table><thead><tr><th>Waktu</th><th>Hari/Rak</th><th>PJ Lama</th><th>PJ Baru</th><th>Alasan</th></tr></thead><tbody id="admSwap"></tbody></table></div>
       </div>
     </section>
   </main>
 
-  <div id="schModal" class="backdrop" onclick="if(event.target===this)closeModal('schModal')">
+  <!-- BOTTOM NAV -->
+  <nav id="admBottomNav" class="bottom-nav">
+    <button class="bnav-btn active" data-tab="tugas" onclick="switchAdmTab('tugas')"><span class="bnav-ico">📋</span><span>Tugas</span></button>
+    <button class="bnav-btn" data-tab="laporan" onclick="switchAdmTab('laporan')"><span class="bnav-ico">📸</span><span>Laporan</span></button>
+    <button class="bnav-btn" data-tab="revisi" onclick="switchAdmTab('revisi')"><span class="bnav-ico">🔄</span><span>Revisi</span></button>
+    <button class="bnav-btn" onclick="openModal('memberModal')"><span class="bnav-ico">👥</span><span>Akun</span></button>
+  </nav>
+  <nav id="memBottomNav" class="bottom-nav">
+    <button class="bnav-btn active" data-tab="tugas" onclick="switchMemTab('tugas')"><span class="bnav-ico">📋</span><span>Tugas</span></button>
+    <button class="bnav-btn" data-tab="upload" onclick="switchMemTab('upload')"><span class="bnav-ico">📸</span><span>Upload</span></button>
+    <button class="bnav-btn" data-tab="riwayat" onclick="switchMemTab('riwayat')"><span class="bnav-ico">🗂️</span><span>Riwayat</span></button>
+  </nav>
+
+  <!-- MODAL TUGAS ADMIN -->
+  <div id="assignModal" class="backdrop" onclick="if(event.target===this)closeModal('assignModal')">
     <div class="modal">
-      <h3 id="schTitle" style="margin-top:0;">Tambah Rak</h3>
-      <form onsubmit="saveSch(event)">
-        <input type="hidden" id="sId" />
+      <h3 id="assignTitle" style="margin-top:0;color:var(--red-dark);">Beri Tugas Rak Mingguan</h3>
+      <form onsubmit="saveAssign(event)">
+        <input type="hidden" id="aId" />
+        <input type="hidden" id="aTemplateId" />
         <div class="row">
-          <div><label>Hari</label><select id="sDay"><option>Senin</option><option>Selasa</option><option>Rabu</option><option>Kamis</option><option>Jumat</option><option>Sabtu</option><option>Minggu</option></select></div>
-          <div><label>Kode Rak</label><input id="sCode" required placeholder="RAK-01" /></div>
+          <div><label>Hari</label><select id="aDay"><option>Senin</option><option>Selasa</option><option>Rabu</option><option>Kamis</option><option>Jumat</option><option>Sabtu</option><option>Minggu</option></select></div>
+          <div><label>Kode Rak</label><input id="aCode" required placeholder="RAK-A1" /></div>
         </div>
         <div class="row">
-          <div><label>Nama Rak</label><input id="sName" required placeholder="Rak Display Utama" /></div>
-          <div><label>Nama PJ</label><input id="sPj" required /></div>
+          <div><label>Nama Rak</label><input id="aName" required placeholder="Rak Skincare Bayi" /></div>
+          <div><label>Akun Anggota</label><select id="aMemberSelect" required></select></div>
         </div>
         <div class="row">
-          <div><label>WA PJ (opsional)</label><input id="sPjPhone" /></div>
-          <div><label>Nama Atasan</label><input id="sSup" required /></div>
+          <div><label>Nama PJ Department</label><input id="aPjDept" required placeholder="PJ Department Merchandising" list="pjSuggestions" /><datalist id="pjSuggestions"></datalist></div>
+          <div><label>Perulangan Otomatis</label><select id="aRepeat"><option value="true">Otomatis Tiap Minggu (Jobdesk Sama)</option><option value="false">Sekali Saja</option></select></div>
         </div>
-        <div class="row">
-          <div><label>WA Atasan</label><input id="sSupPhone" required placeholder="628..." /></div>
-          <div><label>Catatan</label><input id="sNotes" /></div>
-        </div>
-        <div style="display:flex;justify-content:flex-end;gap:8px;margin-top:12px;">
-          <button type="button" onclick="closeModal('schModal')">Batal</button>
-          <button type="submit" class="primary">Simpan</button>
+        <div style="margin-bottom:12px;"><label>Jobdesk / Catatan Tugas</label><input id="aNotes" placeholder="Lap kaca, susun FIFO, cek stok" /></div>
+        <div style="display:flex;justify-content:flex-end;gap:8px;">
+          <button type="button" onclick="closeModal('assignModal')">Batal</button>
+          <button type="submit" class="primary">Simpan Tugas</button>
         </div>
       </form>
     </div>
   </div>
 
+  <!-- MODAL TUKAR ANGGOTA -->
   <div id="swapModal" class="backdrop" onclick="if(event.target===this)closeModal('swapModal')">
     <div class="modal">
-      <h3 style="margin-top:0;">Tukar / Revisi PJ</h3>
+      <h3 style="margin-top:0;color:var(--red-dark);">Revisi / Tukar Anggota Rak</h3>
       <form onsubmit="saveSwap(event)">
-        <input type="hidden" id="swId" />
+        <input type="hidden" id="swAssignId" />
         <p id="swInfo" class="muted"></p>
         <div class="row">
-          <div><label>PJ Baru</label><input id="swPj" required /></div>
-          <div><label>WA PJ Baru</label><input id="swPhone" /></div>
+          <div><label>Anggota Baru</label><select id="swMemberSelect" required></select></div>
+          <div><label>Alasan Revisi</label><input id="swReason" required placeholder="Tukar shift / izin" /></div>
         </div>
-        <div><label>Alasan</label><input id="swReason" required placeholder="Tukar shift / izin" /></div>
         <div style="display:flex;justify-content:flex-end;gap:8px;margin-top:12px;">
           <button type="button" onclick="closeModal('swapModal')">Batal</button>
           <button type="submit" class="primary">Simpan Revisi</button>
@@ -192,201 +496,927 @@
     </div>
   </div>
 
-  <div id="sbModal" class="backdrop" onclick="if(event.target===this)closeModal('sbModal')">
+  <!-- MODAL KELOLA AKUN -->
+  <div id="memberModal" class="backdrop" onclick="if(event.target===this)closeModal('memberModal')">
     <div class="modal">
-      <h3 style="margin-top:0;">Koneksi Supabase</h3>
-      <div class="row">
-        <div><label>Project URL</label><input id="sbUrl" placeholder="https://xxxx.supabase.co" /></div>
-        <div><label>Anon Key</label><input id="sbKey" placeholder="eyJ..." /></div>
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;">
+        <h3 style="margin:0;color:var(--red-dark);">Kelola Akun (Username & Password)</h3>
+        <button type="button" onclick="closeModal('memberModal')" style="min-height:34px;padding:4px 10px;">Tutup</button>
       </div>
-      <div style="display:flex;flex-wrap:wrap;gap:8px;margin-bottom:12px;">
-        <button class="primary" onclick="saveSb()">Simpan & Sync</button>
-        <button onclick="pullSb()">Tarik Data Cloud</button>
-        <button class="danger" onclick="clearSb()">Reset</button>
+      <div class="muted" style="margin-bottom:10px;">Admin cukup mengisi <strong>Username</strong> dan <strong>Password</strong>.</div>
+      <form onsubmit="createAccountByAdmin(event)" class="row">
+        <div><label>Role</label><select id="accRole"><option value="member">Anggota</option><option value="admin">Admin</option></select></div>
+        <div><label>Username</label><input type="text" id="accUsername" required placeholder="contoh: budi" autocapitalize="none" /></div>
+        <div><label>Password / PIN</label><input type="password" id="accPass" required minlength="4" placeholder="min. 4 karakter" /></div>
+        <div style="display:flex;align-items:flex-end;"><button type="submit" class="primary" style="width:100%;">Simpan Akun</button></div>
+      </form>
+      <div class="table-wrap" style="margin-top:8px;">
+        <table style="min-width:440px;"><thead><tr><th>Username</th><th>Role</th><th>Status</th><th>Aksi</th></tr></thead><tbody id="memberAccBody"></tbody></table>
       </div>
-      <label>SQL Editor Schema</label>
-      <pre id="sqlBox"></pre>
     </div>
   </div>
 
+  <!-- MODAL SUPABASE -->
+  <div id="sbModal" class="backdrop" onclick="if(event.target===this)closeModal('sbModal')">
+    <div class="modal">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;">
+        <h3 style="margin:0;color:var(--red-dark);">Koneksi Supabase</h3>
+        <button type="button" onclick="closeModal('sbModal')" style="min-height:34px;padding:4px 10px;">Tutup</button>
+      </div>
+      <div class="row">
+        <div><label>Project URL</label><input id="sbUrl" placeholder="https://xxxx.supabase.co" /></div>
+        <div><label>Anon / Publishable Key</label><input id="sbKey" placeholder="eyJ... atau sb_publishable_..." /></div>
+      </div>
+      <div style="display:flex;flex-wrap:wrap;gap:8px;margin-bottom:10px;">
+        <button class="primary" onclick="saveSb()">Simpan & Sync</button>
+        <button class="accent" onclick="pullSb()">Tarik Data Cloud</button>
+        <button onclick="clearPendingQueue()">Bersihkan Antrean</button>
+        <button class="ghost-danger" onclick="clearSb(true)">Reset Total Sync</button>
+      </div>
+      <div id="sbStatusBox" class="muted" style="background:var(--yellow-soft);border:1px solid #fde047;border-radius:10px;padding:10px;">Belum ada log sinkronisasi.</div>
+
+    </div>
+  </div>
+
+<!-- MODAL REVISI LAPORAN ADMIN -->
+  <div id="revModal" class="backdrop" onclick="if(event.target===this)closeModal('revModal')">
+    <div class="modal">
+      <h3 style="margin-top:0;color:var(--red-dark);">Kirim Catatan Revisi ke Anggota</h3>
+      <form onsubmit="submitAdminRevision(event)">
+        <input type="hidden" id="revSubId" />
+        <p id="revSubInfo" class="muted"></p>
+        <div style="margin-bottom:12px;">
+          <label>Catatan / Instruksi Revisi</label>
+          <textarea id="revNoteInput" required placeholder="Contoh: Foto sesudah kurang jelas, bersihkan sudut bawah rak lalu upload ulang."></textarea>
+        </div>
+        <div style="display:flex;justify-content:flex-end;gap:8px;">
+          <button type="button" onclick="closeModal('revModal')">Batal</button>
+          <button type="submit" class="primary">Kirim Revisi</button>
+        </div>
+      </form>
+    </div>
+  </div>
   <div id="toast" class="toast"></div>
 
   <script>
     const DAYS = ['Senin','Selasa','Rabu','Kamis','Jumat','Sabtu','Minggu'];
-    const KEY = 'rakbersih_v2_state';
-    const SBK = 'rakbersih_v2_sb';
-    const SEED = [
-      {id:'s1',day:'Senin',rack_code:'RAK-A1',rack_name:'Rak Depan 1',pj_name:'PJ 1',pj_phone:'',supervisor_name:'Atasan',supervisor_phone:'6281234567890',notes:''},
-      {id:'s2',day:'Selasa',rack_code:'RAK-A2',rack_name:'Rak Depan 2',pj_name:'PJ 2',pj_phone:'',supervisor_name:'Atasan',supervisor_phone:'6281234567890',notes:''},
-      {id:'s3',day:'Rabu',rack_code:'RAK-B1',rack_name:'Rak Tengah 1',pj_name:'PJ 3',pj_phone:'',supervisor_name:'Atasan',supervisor_phone:'6281234567890',notes:''},
-      {id:'s4',day:'Kamis',rack_code:'RAK-B2',rack_name:'Rak Tengah 2',pj_name:'PJ 4',pj_phone:'',supervisor_name:'Atasan',supervisor_phone:'6281234567890',notes:''},
-      {id:'s5',day:'Jumat',rack_code:'RAK-C1',rack_name:'Rak Promo',pj_name:'PJ 5',pj_phone:'',supervisor_name:'Atasan',supervisor_phone:'6281234567890',notes:''},
-      {id:'s6',day:'Sabtu',rack_code:'RAK-C2',rack_name:'Rak Kasir',pj_name:'PJ 6',pj_phone:'',supervisor_name:'Atasan',supervisor_phone:'6281234567890',notes:''},
-      {id:'s7',day:'Minggu',rack_code:'RAK-G1',rack_name:'Rak Gudang',pj_name:'PJ 7',pj_phone:'',supervisor_name:'Atasan',supervisor_phone:'6281234567890',notes:''}
-    ];
-    const SQL_TXT = `create table if not exists public.rak_schedules (id text primary key, day text not null, rack_code text not null, rack_name text not null, pj_name text not null, pj_phone text default '', supervisor_name text not null, supervisor_phone text not null, notes text default '', updated_at timestamptz default now());
-create table if not exists public.rak_reports (id text primary key, schedule_id text not null, report_date date not null, day text not null, rack_code text not null, rack_name text not null, pj_name text not null, supervisor_name text not null, supervisor_phone text not null, photo_url text not null, notes text default '', status text default 'Terkirim', created_at timestamptz default now());
-create table if not exists public.rak_swaps (id text primary key, schedule_id text not null, day text not null, rack_code text not null, old_pj text not null, new_pj text not null, new_pj_phone text default '', reason text not null, created_at timestamptz default now());`;
+    const STATE_K = 'rakbersih_v10_state';
+    const SB_K = 'rakbersih_v10_sb';
+    const SES_K = 'rakbersih_v10_session';
+    const INTERNAL_DOMAIN = '@toko.local';
+    const ADMIN_USERNAME = 'admin';
+    const ADMIN_EMAIL = 'admin@toko.local';
+    const ADMIN_PIN = '1234';
 
-    let state = JSON.parse(localStorage.getItem(KEY) || 'null') || {schedules:SEED,reports:[],swaps:[],pending:[]};
-    let sb = JSON.parse(localStorage.getItem(SBK) || 'null');
-    let curDay = DAYS[(new Date().getDay()+6)%7];
+    const SQL_V9 = `create table if not exists public.rak_assignments (
+  id text primary key, template_id text not null default '',
+  day text not null, rack_code text not null, rack_name text not null,
+  member_email text not null, member_name text not null,
+  pj_department text not null default '', notes text default '',
+  repeat_weekly boolean default true, active_week_key text not null default '',
+  status text default 'Menunggu Konfirmasi', accepted_at timestamptz,
+  updated_at timestamptz default now()
+);`;
+
+    const MONTHS_ID = ['Januari','Februari','Maret','April','Mei','Juni','Juli','Agustus','September','Oktober','November','Desember'];
+    function formatDateMonthId(d = new Date()){
+      const dt = (d instanceof Date) ? d : new Date(d);
+      if(isNaN(dt.getTime())) return String(d||'');
+      return `${dt.getDate()} ${MONTHS_ID[dt.getMonth()]} ${dt.getFullYear()}`;
+    }
+    function formatWeekRangeId(weekKey, fallbackDate = new Date()){
+      const m = /^(\d{4})-W(\d{2})$/.exec(String(weekKey||''));
+      if(!m) return formatDateMonthId(fallbackDate);
+      const year = Number(m[1]), week = Number(m[2]);
+      const jan4 = new Date(Date.UTC(year, 0, 4));
+      const dayNum = jan4.getUTCDay() || 7;
+      const monday = new Date(jan4);
+      monday.setUTCDate(jan4.getUTCDate() - dayNum + 1 + (week - 1) * 7);
+      const sunday = new Date(monday);
+      sunday.setUTCDate(monday.getUTCDate() + 6);
+      const m1 = monday.getUTCMonth(), m2 = sunday.getUTCMonth();
+      const y1 = monday.getUTCFullYear(), y2 = sunday.getUTCFullYear();
+      if(y1 === y2 && m1 === m2) return `${monday.getUTCDate()}–${sunday.getUTCDate()} ${MONTHS_ID[m1]} ${y1}`;
+      if(y1 === y2) return `${monday.getUTCDate()} ${MONTHS_ID[m1]} – ${sunday.getUTCDate()} ${MONTHS_ID[m2]} ${y1}`;
+      return `${monday.getUTCDate()} ${MONTHS_ID[m1]} ${y1} – ${sunday.getUTCDate()} ${MONTHS_ID[m2]} ${y2}`;
+    }
+    function getIsoWeekKey(d = new Date()){
+      const date = new Date(Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()));
+      const dayNum = date.getUTCDay() || 7;
+      date.setUTCDate(date.getUTCDate() + 4 - dayNum);
+      const yearStart = new Date(Date.UTC(date.getUTCFullYear(), 0, 1));
+      const weekNo = Math.ceil((((date - yearStart) / 86400000) + 1) / 7);
+      return `${date.getUTCFullYear()}-W${String(weekNo).padStart(2,'0')}`;
+    }
+
+    function usernameToEmail(raw){
+      const clean = String(raw||'').trim().toLowerCase();
+      if(clean.includes('@')) return clean;
+      const slug = clean.replace(/[^a-z0-9._-]/g,'');
+      return `${slug}${INTERNAL_DOMAIN}`;
+    }
+    function emailToUsername(email){
+      const e = String(email||'').toLowerCase();
+      return e.endsWith(INTERNAL_DOMAIN) ? e.slice(0, -INTERNAL_DOMAIN.length) : e;
+    }
+
+    let state = JSON.parse(localStorage.getItem(STATE_K) || 'null') || { profiles:[], assignments:[], submissions:[], swaps:[], pending:[] };
+    let sb = JSON.parse(localStorage.getItem(SB_K) || 'null');
+    let session = JSON.parse(localStorage.getItem(SES_K) || 'null');
+    let isAdminLoginMode = false;
     let admDay = 'Semua';
-    let photoData = '';
+    let beforeData = '';
+    let afterData = '';
 
     const today = () => new Date().toISOString().slice(0,10);
-    const normPhone = p => { let d=(p||'').replace(/\D/g,''); return d.startsWith('0')?'62'+d.slice(1):d; };
     const esc = s => String(s??'').replace(/[&<>"']/g,m=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m]));
-    function toast(m){const el=document.getElementById('toast');el.textContent=m;el.classList.add('show');clearTimeout(window._t);window._t=setTimeout(()=>el.classList.remove('show'),2600);}
-    function save(){localStorage.setItem(KEY,JSON.stringify(state));refreshHeader();}
+    function toast(m){const el=document.getElementById('toast');el.textContent=m;el.classList.add('show');clearTimeout(window._t);window._t=setTimeout(()=>el.classList.remove('show'),2900);}
+    function save(){localStorage.setItem(STATE_K,JSON.stringify(state));refreshHeader();}
+
+    async function sha256(str){
+      const buf = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(str));
+      return Array.from(new Uint8Array(buf)).map(b=>b.toString(16).padStart(2,'0')).join('');
+    }
+
+    async function ensureAdminSeed(){
+      if(!state.profiles.some(p=>p.role==='admin')){
+        state.profiles.push({
+          id:'u-admin', email:ADMIN_EMAIL, full_name:ADMIN_USERNAME,
+          role:'admin', department_pj:'Operasional Rak',
+          password_hash:await sha256(ADMIN_PIN),
+          active:true, created_by:'system'
+        });
+        save();
+      }
+    }
+
+    // Otomatis kirim/buat tiket tugas baru setiap minggu dengan jobdesk sama (bukan sekadar upload ulang)
+    function applyWeeklyRollover(targetWeek = getIsoWeekKey(), forceDuplicate = false){
+      weekBadge.textContent = formatDateMonthId(new Date());
+      let created = 0;
+
+      // Pastikan semua tugas lama punya template_id
+      for(const a of state.assignments){
+        if(!a.template_id) a.template_id = a.id;
+        if(a.repeat_weekly === undefined) a.repeat_weekly = true;
+        if(!a.active_week_key) a.active_week_key = targetWeek;
+      }
+
+      const templates = new Map();
+      for(const a of state.assignments){
+        if(a.repeat_weekly !== false){
+          const prev = templates.get(a.template_id);
+          if(!prev || (a.active_week_key || '') > (prev.active_week_key || '')){
+            templates.set(a.template_id, a);
+          }
+        }
+      }
+
+      for(const [tplId, tpl] of templates.entries()){
+        const existsInWeek = state.assignments.some(x => x.template_id === tplId && x.active_week_key === targetWeek);
+        if(!existsInWeek || forceDuplicate){
+          const newId = forceDuplicate && existsInWeek
+            ? `a-${targetWeek}-${tplId}-${Date.now().toString().slice(-4)}`
+            : `a-${targetWeek}-${tplId}`;
+          if(state.assignments.some(x=>x.id===newId)) continue;
+          const freshTask = {
+            id: newId,
+            template_id: tplId,
+            day: tpl.day,
+            rack_code: tpl.rack_code,
+            rack_name: tpl.rack_name,
+            member_email: tpl.member_email,
+            member_name: tpl.member_name,
+            pj_department: tpl.pj_department || '',
+            notes: tpl.notes || '',
+            repeat_weekly: true,
+            active_week_key: targetWeek,
+            status: 'Menunggu Konfirmasi',
+            accepted_at: null,
+            updated_at: new Date().toISOString()
+          };
+          state.assignments.push(freshTask);
+          state.pending.push({op:'upsert',table:'rak_assignments',payload:{...freshTask}});
+          created++;
+        }
+      }
+      if(created) save();
+      return created;
+    }
+
+    function forceWeeklyRollover(){
+      const wk = getIsoWeekKey();
+      const n = applyWeeklyRollover(wk, false);
+      syncPending(true);
+      renderAdmin();
+      toast(n ? `Terkirim otomatis ${n} tugas baru untuk periode ${formatWeekRangeId(wk)}.` : `Semua tugas berulang periode ${formatWeekRangeId(wk)} sudah aktif.`);
+    }
+
     function refreshHeader(){
-      document.getElementById('pendingN').textContent=state.pending.length;
-      document.getElementById('kPend').textContent=state.pending.length;
-      const dot=document.getElementById('dot'), lbl=document.getElementById('connLabel');
+      weekBadge.textContent = formatDateMonthId(new Date());
+      pendingN.textContent = state.pending.length;
+      const dot = document.getElementById('dot'), lbl = document.getElementById('connLabel');
       if(!sb?.url||!sb?.key){dot.className='dot';lbl.textContent='Lokal';}
       else if(state.pending.length){dot.className='dot sync';lbl.textContent='Pending';}
       else{dot.className='dot ok';lbl.textContent='Supabase OK';}
     }
-    function setRole(r){
-      document.getElementById('pjSec').style.display=r==='pj'?'':'none';
-      document.getElementById('adminSec').style.display=r==='admin'?'':'none';
-      document.getElementById('tPj').classList.toggle('active',r==='pj');
-      document.getElementById('tAdmin').classList.toggle('active',r==='admin');
-      r==='pj'?renderPj():renderAdmin();
+
+    function getAllPjDepartments(){
+      const set = new Set();
+      state.assignments.forEach(a => { if((a.pj_department||'').trim()) set.add(a.pj_department.trim()); });
+      state.submissions.forEach(s => { if((s.pj_department||'').trim()) set.add(s.pj_department.trim()); });
+      return Array.from(set).sort((a,b)=>a.localeCompare(b,'id'));
     }
+
+    function populatePjSelect(el, list, currentVal){
+      const opts = ['<option value="Semua">Semua PJ Department</option>']
+        .concat(list.map(pj => `<option value="${esc(pj)}">${esc(pj)}</option>`));
+      el.innerHTML = opts.join('');
+      if(currentVal && (currentVal==='Semua' || list.includes(currentVal))) el.value = currentVal;
+      else el.value = 'Semua';
+    }
+
     function openModal(id){
-      if(id==='sbModal'){sbUrl.value=sb?.url||'';sbKey.value=sb?.key||'';sqlBox.textContent=SQL_TXT;}
+      if(id==='sbModal'){sbUrl.value=sb?.url||'';sbKey.value=sb?.key||'';}
+      if(id==='memberModal'){renderAccountsTable();}
       document.getElementById(id).classList.add('open');
     }
     function closeModal(id){document.getElementById(id).classList.remove('open');}
 
-    function renderPj(){
-      const d = repDate.value || today(); repDate.value = d;
-      kDay.textContent = curDay;
-      pjPills.innerHTML = DAYS.map(x=>`<button class="pill ${x===curDay?'active':''}" onclick="curDay='${x}';renderPj()">${x}</button>`).join('');
-      const schDay = state.schedules.filter(s=>s.day===curDay);
-      const done = new Set(state.reports.filter(r=>r.report_date===d).map(r=>r.schedule_id));
-      kTotal.textContent = schDay.length;
-      kDone.textContent = schDay.filter(s=>done.has(s.id)).length;
-      pjList.innerHTML = schDay.map(s=>`<div class="item"><div><strong>${esc(s.rack_code)} — ${esc(s.rack_name)}</strong><div class="muted">PJ: ${esc(s.pj_name)} • Atasan: ${esc(s.supervisor_name)}</div></div><div style="display:flex;gap:8px;align-items:center;"><span class="badge ${done.has(s.id)?'done':'todo'}">${done.has(s.id)?'Sudah':'Belum'}</span><button onclick="pickSch('${s.id}')">Lapor</button></div></div>`).join('') || '<div class="muted">Kosong</div>';
-      const prev = fSch.value;
-      fSch.innerHTML = state.schedules.map(s=>`<option value="${s.id}">[${s.day}] ${esc(s.rack_code)} - ${esc(s.rack_name)}</option>`).join('');
-      if(prev && state.schedules.some(s=>s.id===prev)) fSch.value=prev; else if(schDay[0]) fSch.value=schDay[0].id;
-      fillFromSch();
-      pjHist.innerHTML = state.reports.slice(0,15).map(r=>`<tr><td><img class="thumb" src="${r.photo_url}"/></td><td>${esc(r.report_date)}</td><td>${esc(r.rack_code)}</td><td>${esc(r.pj_name)}</td><td>${esc(r.supervisor_name)}</td><td><button class="wa" onclick="sendWa('${r.id}')">WA</button></td></tr>`).join('') || '<tr><td colspan="6" class="muted">Belum ada laporan</td></tr>';
+    function switchAdmTab(tab){
+      ['tugas','laporan','revisi'].forEach(t=>{
+        document.getElementById(`admTab-${t}`).classList.toggle('active', t===tab);
+      });
+      document.querySelectorAll('#admDesktopTabs .tab-btn').forEach((b,i)=>{
+        b.classList.toggle('active', ['tugas','laporan','revisi'][i]===tab);
+      });
+      document.querySelectorAll('#admBottomNav .bnav-btn[data-tab]').forEach(b=>{
+        b.classList.toggle('active', b.dataset.tab===tab);
+      });
     }
-    function pickSch(id){fSch.value=id;fillFromSch();}
-    function fillFromSch(){
-      const s=state.schedules.find(x=>x.id===fSch.value); if(!s) return;
-      fPj.value=s.pj_name; fSup.value=s.supervisor_name; fPhone.value=s.supervisor_phone;
+
+    function switchMemTab(tab){
+      ['tugas','upload','riwayat'].forEach(t=>{
+        document.getElementById(`memTab-${t}`).classList.toggle('active', t===tab);
+      });
+      document.querySelectorAll('#memDesktopTabs .tab-btn').forEach((b,i)=>{
+        b.classList.toggle('active', ['tugas','upload','riwayat'][i]===tab);
+      });
+      document.querySelectorAll('#memBottomNav .bnav-btn[data-tab]').forEach(b=>{
+        b.classList.toggle('active', b.dataset.tab===tab);
+      });
+      if(tab==='upload') syncUploadLock();
     }
-    function onPhoto(e){
-      const f=e.target.files?.[0]; if(!f) return;
-      const rd=new FileReader();
-      rd.onload=()=>{
-        const img=new Image();
-        img.onload=()=>{
-          const sc=Math.min(1,900/img.width);
-          const c=document.createElement('canvas'); c.width=img.width*sc; c.height=img.height*sc;
+
+    function toggleAdminLoginMode(){
+      isAdminLoginMode = !isAdminLoginMode;
+      loginModePill.textContent = isAdminLoginMode ? 'Akses Terbatas' : 'Portal Anggota';
+      loginTitle.textContent = isAdminLoginMode ? 'Masuk Administrator' : 'Masuk Akun Anggota';
+      loginSubtitle.textContent = isAdminLoginMode
+        ? 'Gunakan username & password/PIN Admin.'
+        : 'Gunakan username & password yang dibuatkan oleh Admin.';
+      idLabel.textContent = isAdminLoginMode ? 'Username Admin' : 'Username Anggota';
+      passLabel.textContent = isAdminLoginMode ? 'PIN / Password Admin' : 'Password';
+      loginBtn.textContent = isAdminLoginMode ? 'Masuk Admin' : 'Masuk Dashboard Anggota';
+      toggleAdminModeBtn.textContent = isAdminLoginMode ? 'Kembali ke Login Anggota' : 'Akses Admin';
+      loginId.value = isAdminLoginMode ? ADMIN_USERNAME : '';
+      loginId.placeholder = isAdminLoginMode ? 'admin' : 'contoh: budi';
+      loginPass.value = '';
+    }
+
+    async function doLogin(e){
+      e.preventDefault();
+      await ensureAdminSeed();
+      if(sb?.url && sb?.key) await pullSb(true);
+
+      const rawId = loginId.value.trim().toLowerCase();
+      const mappedEmail = usernameToEmail(rawId);
+      const passHash = await sha256(loginPass.value);
+      const targetRole = isAdminLoginMode ? 'admin' : 'member';
+
+      const prof = state.profiles.find(p =>
+        p.role === targetRole && (
+          p.email.toLowerCase() === rawId ||
+          p.email.toLowerCase() === mappedEmail ||
+          (p.full_name || '').trim().toLowerCase() === rawId
+        )
+      );
+
+      if(!prof){
+        toast(isAdminLoginMode ? 'Username Admin belum terdaftar.' : 'Akun anggota belum terdaftar. Hubungi Admin.');
+        return;
+      }
+      if(prof.active===false){ toast('Akun dinonaktifkan.'); return; }
+      if(prof.password_hash!==passHash){ toast('Username atau password/PIN salah.'); return; }
+
+      session = { email:prof.email, name:prof.full_name || emailToUsername(prof.email), role:prof.role };
+      localStorage.setItem(SES_K, JSON.stringify(session));
+      applyWeeklyRollover(getIsoWeekKey(), false);
+      routeApp();
+    }
+
+    function logout(){ session=null; localStorage.removeItem(SES_K); routeApp(); }
+
+    function routeApp(){
+      const logged = !!session;
+      sessionBadge.style.display = logged ? '' : 'none';
+      btnLogout.style.display = logged ? '' : 'none';
+      loginView.style.display = logged ? 'none' : '';
+      adminDash.style.display = (logged && session.role==='admin') ? '' : 'none';
+      memberDash.style.display = (logged && session.role==='member') ? '' : 'none';
+      admBottomNav.classList.toggle('visible', logged && session.role==='admin');
+      memBottomNav.classList.toggle('visible', logged && session.role==='member');
+      if(!logged) return;
+      sessionBadge.textContent = `${session.role.toUpperCase()}: ${emailToUsername(session.email)}`;
+      if(session.role==='admin') { renderAdmin(); switchAdmTab('tugas'); }
+      else { renderMember(); switchMemTab('tugas'); }
+    }
+
+    function activeMembers(){ return state.profiles.filter(p=>p.role==='member' && p.active!==false); }
+
+    function renderAccountsTable(){
+      memberAccBody.innerHTML = state.profiles.map(m=>`<tr>
+        <td><strong>${esc(emailToUsername(m.email))}</strong></td>
+        <td><span class="badge ${m.role==='admin'?'b-rev':'b-acc'}">${esc(m.role)}</span></td>
+        <td><span class="badge ${m.active!==false?'b-done':'b-rev'}">${m.active!==false?'Aktif':'Nonaktif'}</span></td>
+        <td style="white-space:nowrap;">
+          <button onclick="toggleAccountActive('${m.id}')" style="min-height:34px;padding:4px 10px;">${m.active!==false?'Nonaktif':'Aktifkan'}</button>
+          <button onclick="resetAccountPass('${m.id}')" style="min-height:34px;padding:4px 10px;">Reset Pass</button>
+          ${m.role==='member' && m.email!==session?.email
+            ? `<button class="ghost-danger" onclick="deleteMemberAccount('${m.id}')" style="min-height:34px;padding:4px 10px;">Hapus</button>`
+            : ''}
+        </td>
+      </tr>`).join('') || '<tr><td colspan="4" class="muted">Belum ada akun.</td></tr>';
+    }
+
+    async function createAccountByAdmin(e){
+      e.preventDefault();
+      const role = accRole.value;
+      const username = accUsername.value.trim().toLowerCase().replace(/[^a-z0-9._-]/g,'');
+      if(username.length < 3){ toast('Username minimal 3 karakter (huruf/angka).'); return; }
+      const email = usernameToEmail(username);
+      const hash = await sha256(accPass.value);
+      const ex = state.profiles.find(p=>p.email.toLowerCase()===email);
+      const prof = {
+        id:ex?ex.id:('u-'+Date.now()),
+        email, full_name:username, role,
+        department_pj:ex?.department_pj||'',
+        password_hash:hash, active:true, created_by:session?.name||'admin',
+        updated_at:new Date().toISOString()
+      };
+      state.profiles = state.profiles.filter(p=>p.email.toLowerCase()!==email).concat(prof);
+      state.pending.push({op:'upsert',table:'rak_profiles',payload:prof});
+      save(); await syncPending(true);
+      accUsername.value=''; accPass.value='';
+      renderAccountsTable(); toast(`Akun "${username}" berhasil disimpan.`);
+    }
+
+    function toggleAccountActive(id){
+      const m = state.profiles.find(p=>p.id===id); if(!m) return;
+      m.active = !(m.active!==false); m.updated_at = new Date().toISOString();
+      state.pending.push({op:'upsert',table:'rak_profiles',payload:m});
+      save(); syncPending(true); renderAccountsTable();
+    }
+
+    async function resetAccountPass(id){
+      const m = state.profiles.find(p=>p.id===id); if(!m) return;
+      const baru = prompt(`Password/PIN baru untuk "${emailToUsername(m.email)}" (min. 4 karakter):`);
+      if(!baru||baru.length<4) return;
+      m.password_hash = await sha256(baru); m.updated_at = new Date().toISOString();
+      state.pending.push({op:'upsert',table:'rak_profiles',payload:m});
+      save(); syncPending(true); toast('Password diperbarui.');
+    }
+
+    async function deleteMemberAccount(id){
+      const m = state.profiles.find(p=>p.id===id); if(!m) return;
+      if(m.role !== 'member'){
+        toast('Hanya akun anggota yang dapat dihapus dari menu ini.');
+        return;
+      }
+      const uname = emailToUsername(m.email);
+      if(!confirm(`Hapus permanen akun anggota "${uname}"? Tindakan ini tidak bisa dibatalkan.`)) return;
+
+      state.profiles = state.profiles.filter(p=>p.id!==id);
+      if(session && session.email.toLowerCase()===m.email.toLowerCase()){
+        logout();
+      }
+      state.pending.push({op:'delete',table:'rak_profiles',payload:{id:m.id}});
+      save();
+      await syncPending(true);
+      renderAccountsTable();
+      if(session?.role==='admin') renderAdmin();
+      toast(`Akun anggota "${uname}" dihapus.`);
+    }
+
+    function hasSubmittedForWeek(assignmentId, wk){
+      return state.submissions.some(s => s.assignment_id===assignmentId && (s.week_key||'')===wk);
+    }
+
+    function renderAdmin(){
+      const wk = getIsoWeekKey();
+      const pjList = getAllPjDepartments();
+      pjSuggestions.innerHTML = pjList.map(p=>`<option value="${esc(p)}"></option>`).join('');
+
+      populatePjSelect(admPjFilter, pjList, admPjFilter.value);
+      populatePjSelect(admRepPjFilter, pjList, admRepPjFilter.value);
+      populatePjSelect(admSwapPjFilter, pjList, admSwapPjFilter.value);
+
+      const assignWeeks = Array.from(new Set([wk, ...state.assignments.map(a=>a.active_week_key).filter(Boolean)])).sort().reverse();
+      const prevAw = admAssignWeekFilter.value;
+      admAssignWeekFilter.innerHTML = assignWeeks.map(w=>`<option value="${w}">${esc(formatWeekRangeId(w))}${w===wk?' (Minggu Ini)':''}</option>`).join('');
+      admAssignWeekFilter.value = (prevAw && assignWeeks.includes(prevAw)) ? prevAw : wk;
+      const selAssignWk = admAssignWeekFilter.value;
+
+      const weekAssigns = state.assignments.filter(a => (a.active_week_key||wk)===selAssignWk);
+      const pjAssign = admPjFilter.value;
+      const pjFilteredAssigns = pjAssign==='Semua' ? weekAssigns : weekAssigns.filter(a => (a.pj_department||'')===pjAssign);
+
+      aKpiMembers.textContent = activeMembers().length;
+      aKpiTotal.textContent = pjFilteredAssigns.length;
+      aKpiPendingPhoto.textContent = pjFilteredAssigns.filter(a => !hasSubmittedForWeek(a.id, selAssignWk)).length;
+      aKpiRep.textContent = state.submissions.length;
+
+      admDayPills.innerHTML = ['Semua',...DAYS].map(d=>`<button class="pill ${d===admDay?'active':''}" onclick="admDay='${d}';renderAdmin()">${d}</button>`).join('');
+      const rows = admDay==='Semua' ? pjFilteredAssigns : pjFilteredAssigns.filter(x=>x.day===admDay);
+      admAssignBody.innerHTML = rows.map(a=>{
+        const doneWk = hasSubmittedForWeek(a.id, selAssignWk);
+        const needRevAdm = a.status==='Perlu Revisi' || state.submissions.some(s=>s.assignment_id===a.id && (s.week_key||'')===selAssignWk && s.review_status==='Perlu Revisi'); const cls = needRevAdm?'b-rev':doneWk?'b-done':a.status==='Diterima'?'b-acc':'b-wait'; const stLabel = needRevAdm?'Perlu Revisi':(doneWk?'Foto Terkirim':a.status);
+        return `<tr>
+          <td><strong>${esc(a.day)}</strong></td>
+          <td><strong>${esc(a.rack_code)}</strong> — ${esc(a.rack_name)}<br><span class="muted">Jobdesk: ${esc(a.notes||'-')}</span></td>
+          <td><strong>${esc(emailToUsername(a.member_email))}</strong></td>
+          <td><span class="badge b-acc">${esc(a.pj_department||'-')}</span></td>
+          <td><span class="badge ${cls}">${esc(stLabel)}</span></td>
+          <td style="white-space:nowrap;">
+            <button onclick="openAssignModal('${a.id}')" style="min-height:34px;padding:4px 9px;">Edit</button>
+            <button onclick="openSwapModal('${a.id}')" style="min-height:34px;padding:4px 9px;">Tukar</button>
+            <button class="ghost-danger" onclick="delAssign('${a.id}')" style="min-height:34px;padding:4px 9px;">Hapus</button>
+          </td>
+        </tr>`;
+      }).join('') || '<tr><td colspan="6" class="muted">Belum ada tugas pada filter PJ Department / minggu ini.</td></tr>';
+
+      const weeks = Array.from(new Set([wk, ...state.submissions.map(s=>s.week_key).filter(Boolean)])).sort().reverse();
+      const prevW = admWeekFilter.value;
+      admWeekFilter.innerHTML = `<option value="Semua">Semua Tanggal</option>` + weeks.map(w=>`<option value="${w}">${esc(formatWeekRangeId(w))}</option>`).join('');
+      admWeekFilter.value = (prevW && (prevW==='Semua' || weeks.includes(prevW))) ? prevW : wk;
+      const fWeek = admWeekFilter.value;
+      const fRepPj = admRepPjFilter.value;
+
+      const reps = state.submissions.filter(s =>
+        (fWeek==='Semua' || (s.week_key||'')===fWeek) &&
+        (fRepPj==='Semua' || (s.pj_department||'')===fRepPj)
+      );
+
+      admRepBody.innerHTML = reps.map(r=>{
+        const cls = r.review_status==='Disetujui'?'b-done':r.review_status==='Perlu Revisi'?'b-rev':'b-acc';
+        return `<tr>
+          <td><div class="pair"><img class="thumb" src="${r.before_photo_url}"/><img class="thumb" src="${r.after_photo_url}"/></div></td>
+          <td><strong>${esc(r.report_date ? formatDateMonthId(r.report_date) : formatWeekRangeId(r.week_key))}</strong></td>
+          <td>${esc(r.day)} / <strong>${esc(r.rack_code)}</strong></td>
+          <td><strong>${esc(emailToUsername(r.member_email))}</strong><br><span class="muted">PJ: ${esc(r.pj_department||'-')}</span></td>
+          <td>${esc(r.notes||'-')}${r.revision_note?`<br><span class="badge b-rev" style="margin-top:4px;white-space:normal;">Revisi: ${esc(r.revision_note)}</span>`:''}</td>
+          <td><span class="badge ${cls}">${esc(r.review_status)}</span></td>
+          <td style="white-space:nowrap;">
+            <button onclick="setReview('${r.id}','Disetujui')" style="min-height:34px;padding:4px 9px;">Setujui</button>
+            <button class="ghost-danger" onclick="openRevModal('${r.id}')" style="min-height:34px;padding:4px 9px;">Revisi</button>
+          </td>
+        </tr>`;
+      }).join('') || '<tr><td colspan="7" class="muted">Belum ada laporan pada filter ini.</td></tr>';
+
+      const fSwapPj = admSwapPjFilter.value;
+      const swaps = state.swaps.filter(sw => {
+        if(fSwapPj==='Semua') return true;
+        const a = state.assignments.find(x=>x.id===sw.assignment_id);
+        return (a?.pj_department||'')===fSwapPj;
+      });
+      admSwapBody.innerHTML = swaps.map(sw=>{
+        const a = state.assignments.find(x=>x.id===sw.assignment_id);
+        return `<tr><td>${esc((sw.created_at||'').slice(0,16).replace('T',' '))}</td><td>${esc(formatWeekRangeId(sw.week_key, sw.created_at))}</td><td>${esc(sw.day)}/${esc(sw.rack_code)}</td><td>${esc(a?.pj_department||'-')}</td><td>${esc(emailToUsername(sw.old_member_email))}</td><td><strong>${esc(emailToUsername(sw.new_member_email))}</strong></td><td>${esc(sw.reason)}</td></tr>`;
+      }).join('') || '<tr><td colspan="7" class="muted">Belum ada log revisi.</td></tr>';
+    }
+
+    function fillMemberSelect(el, selected=''){
+      const mems = activeMembers();
+      el.innerHTML = mems.length ? mems.map(m=>`<option value="${esc(m.email)}" ${m.email===selected?'selected':''}>${esc(emailToUsername(m.email))}</option>`).join('') : '<option value="">-- Buat akun anggota dulu --</option>';
+    }
+
+    function openAssignModal(id=''){
+      if(!activeMembers().length){ toast('Buat akun anggota aktif dulu.'); openModal('memberModal'); return; }
+      aId.value = id;
+      assignTitle.textContent = id ? 'Edit Tugas Rak' : 'Beri Tugas Rak Mingguan';
+      if(id){
+        const a = state.assignments.find(x=>x.id===id);
+        aTemplateId.value = a.template_id || a.id;
+        aDay.value=a.day; aCode.value=a.rack_code; aName.value=a.rack_name;
+        fillMemberSelect(aMemberSelect, a.member_email);
+        aPjDept.value=a.pj_department||''; aNotes.value=a.notes||'';
+        aRepeat.value = String(a.repeat_weekly !== false);
+      } else {
+        aTemplateId.value = '';
+        aCode.value=''; aName.value=''; fillMemberSelect(aMemberSelect);
+        aPjDept.value = (admPjFilter.value && admPjFilter.value!=='Semua') ? admPjFilter.value : '';
+        aNotes.value=''; aRepeat.value='true';
+      }
+      openModal('assignModal');
+    }
+
+    function saveAssign(e){
+      e.preventDefault();
+      const mem = activeMembers().find(m=>m.email===aMemberSelect.value); if(!mem) return;
+      const wk = getIsoWeekKey();
+      const id = aId.value || ('a-'+Date.now());
+      const tplId = aTemplateId.value || ('tpl-'+Date.now());
+      const prev = state.assignments.find(x=>x.id===id);
+      const item = {
+        id, template_id: tplId,
+        day:aDay.value, rack_code:aCode.value.trim(), rack_name:aName.value.trim(),
+        member_email:mem.email, member_name:emailToUsername(mem.email),
+        pj_department:aPjDept.value.trim(), notes:aNotes.value.trim(),
+        repeat_weekly:aRepeat.value==='true', active_week_key:prev?.active_week_key || wk,
+        status:prev?prev.status:'Menunggu Konfirmasi', accepted_at:prev?prev.accepted_at:null,
+        updated_at:new Date().toISOString()
+      };
+      const i = state.assignments.findIndex(x=>x.id===id);
+      if(i>=0) state.assignments[i]=item; else state.assignments.push(item);
+
+      // Jika edit tugas berulang, sinkronkan jobdesk/PJ/anggota ke template minggu berjalan lain jika ada
+      for(const other of state.assignments){
+        if(other.id !== item.id && other.template_id === tplId){
+          other.repeat_weekly = item.repeat_weekly;
+          other.pj_department = item.pj_department;
+          other.notes = item.notes;
+          other.rack_name = item.rack_name;
+          other.day = item.day;
+        }
+      }
+
+      state.pending.push({op:'upsert',table:'rak_assignments',payload:item});
+      save(); syncPending(true); closeModal('assignModal'); renderAdmin(); toast('Tugas tersimpan.');
+    }
+
+    function delAssign(id){
+      if(!confirm('Hapus tugas ini?')) return;
+      state.assignments = state.assignments.filter(x=>x.id!==id);
+      state.pending.push({op:'delete',table:'rak_assignments',payload:{id}});
+      save(); syncPending(true); renderAdmin();
+    }
+
+    function openSwapModal(id){
+      const a = state.assignments.find(x=>x.id===id);
+      swAssignId.value=id; swInfo.textContent=`${a.day} • ${a.rack_code} (${a.pj_department||'-'}) — Saat ini: ${emailToUsername(a.member_email)}`;
+      fillMemberSelect(swMemberSelect, a.member_email); swReason.value=''; openModal('swapModal');
+    }
+
+    function saveSwap(e){
+      e.preventDefault();
+      const a = state.assignments.find(x=>x.id===swAssignId.value);
+      const mem = activeMembers().find(m=>m.email===swMemberSelect.value); if(!a||!mem) return;
+      const oldEmail = a.member_email;
+      a.member_email=mem.email; a.member_name=emailToUsername(mem.email); a.status='Menunggu Konfirmasi'; a.accepted_at=null; a.updated_at=new Date().toISOString();
+      const sw = {id:'sw-'+Date.now(),assignment_id:a.id,week_key:a.active_week_key||getIsoWeekKey(),day:a.day,rack_code:a.rack_code,old_member_email:oldEmail,new_member_email:mem.email,reason:swReason.value.trim(),created_at:new Date().toISOString()};
+      state.swaps.unshift(sw);
+      state.pending.push({op:'upsert',table:'rak_assignments',payload:a},{op:'upsert',table:'rak_swaps',payload:sw});
+      save(); syncPending(true); closeModal('swapModal'); renderAdmin(); toast('Revisi tersimpan.');
+    }
+
+    function setReview(repId, status){
+      const r = state.submissions.find(x=>x.id===repId); if(!r) return;
+      r.review_status = status;
+      if(status === 'Disetujui'){
+        r.revision_note = '';
+        const a = state.assignments.find(x=>x.id===r.assignment_id);
+        if(a){ a.status = 'Selesai'; a.updated_at = new Date().toISOString(); state.pending.push({op:'upsert',table:'rak_assignments',payload:a}); }
+      }
+      state.pending.push({op:'upsert',table:'rak_submissions',payload:r});
+      save(); syncPending(true); renderAdmin();
+    }
+
+    function openRevModal(repId){
+      const r = state.submissions.find(x=>x.id===repId); if(!r) return;
+      revSubId.value = r.id;
+      revSubInfo.textContent = `${r.week_key||'-'} • ${r.day} / ${r.rack_code} — Anggota: ${emailToUsername(r.member_email)}`;
+      revNoteInput.value = r.revision_note || '';
+      openModal('revModal');
+    }
+
+    function submitAdminRevision(e){
+      e.preventDefault();
+      const r = state.submissions.find(x=>x.id===revSubId.value); if(!r) return;
+      const reason = revNoteInput.value.trim();
+      if(!reason){ toast('Isi catatan revisi terlebih dahulu.'); return; }
+      r.review_status = 'Perlu Revisi';
+      r.revision_note = reason;
+
+      const a = state.assignments.find(x=>x.id===r.assignment_id);
+      const oldEmail = a ? a.member_email : r.member_email;
+      if(a){
+        a.status = 'Perlu Revisi';
+        a.revision_note = reason;
+        a.updated_at = new Date().toISOString();
+        state.pending.push({op:'upsert',table:'rak_assignments',payload:a});
+      }
+
+      const sw = {
+        id:'rev-'+Date.now(),
+        assignment_id:r.assignment_id,
+        week_key:r.week_key||getIsoWeekKey(),
+        day:r.day,
+        rack_code:r.rack_code,
+        old_member_email:oldEmail,
+        new_member_email:r.member_email,
+        reason:`[Revisi Laporan] ${reason}`,
+        created_at:new Date().toISOString()
+      };
+      state.swaps.unshift(sw);
+      state.pending.push(
+        {op:'upsert',table:'rak_submissions',payload:r},
+        {op:'upsert',table:'rak_swaps',payload:sw}
+      );
+      save(); syncPending(true); closeModal('revModal'); renderAdmin();
+      toast('Revisi dikirim ke joblist anggota & tercatat di Log Revisi.');
+    }
+
+    function isTaskAcceptedOrDone(a, wk){
+      return a.status === 'Diterima' || a.status === 'Selesai' || !!a.accepted_at || hasSubmittedForWeek(a.id, wk);
+    }
+
+    function syncUploadLock(){
+      const wk = getIsoWeekKey();
+      const mine = state.assignments.filter(a=>a.member_email===session?.email && (a.active_week_key||wk)===wk);
+      const accepted = mine.filter(a=>isTaskAcceptedOrDone(a, wk));
+      const locked = accepted.length === 0;
+      uploadLockNotice.style.display = locked ? 'block' : 'none';
+      mTaskSelect.disabled = locked;
+      mBeforeFile.disabled = locked;
+      mAfterFile.disabled = locked;
+      mNotes.disabled = locked;
+      mSubmitBtn.disabled = locked;
+    }
+
+    function openUploadForTask(id){
+      mTaskSelect.value = id;
+      switchMemTab('upload');
+      syncUploadLock();
+    }
+
+    function renderMember(){
+      const wk = getIsoWeekKey();
+      mDate.value = mDate.value || today();
+      const allMine = state.assignments.filter(a=>a.member_email===session.email && (a.active_week_key||wk)===wk);
+      const getLatestSub = (aid) => state.submissions.find(s=>s.assignment_id===aid && (s.week_key||'')===wk);
+      const myPjList = Array.from(new Set(allMine.map(a=>(a.pj_department||'').trim()).filter(Boolean))).sort();
+      populatePjSelect(memPjFilter, myPjList, memPjFilter.value);
+
+      const mine = memPjFilter.value==='Semua' ? allMine : allMine.filter(a=>(a.pj_department||'')===memPjFilter.value);
+      const accepted = allMine.filter(a=>isTaskAcceptedOrDone(a, wk));
+      const myReps = state.submissions.filter(r=>r.member_email===session.email);
+      const doneCount = allMine.filter(a=>hasSubmittedForWeek(a.id, wk)).length;
+
+      mKpiTotal.textContent = allMine.length;
+      mKpiWait.textContent = allMine.filter(a=>!isTaskAcceptedOrDone(a, wk)).length;
+      mKpiNeedPhoto.textContent = allMine.filter(a=>{ const s=getLatestSub(a.id); return (isTaskAcceptedOrDone(a, wk) && !hasSubmittedForWeek(a.id, wk)) || s?.review_status==='Perlu Revisi' || a.status==='Perlu Revisi'; }).length;
+      mKpiDone.textContent = doneCount;
+
+      memberTaskList.innerHTML = mine.map(a=>{
+        const latestSub = getLatestSub(a.id);
+        const needRev = latestSub?.review_status === 'Perlu Revisi' || a.status === 'Perlu Revisi';
+        const doneWk = hasSubmittedForWeek(a.id, wk) && !needRev;
+        const canUpload = isTaskAcceptedOrDone(a, wk) || needRev;
+        const cls = needRev?'b-rev':doneWk?'b-done':canUpload?'b-acc':'b-wait';
+        const st = needRev ? 'Perlu Revisi' : doneWk ? `Foto Terkirim (${formatDateMonthId(new Date())})` : canUpload ? 'Diterima — Siap Upload' : 'Menunggu Konfirmasi';
+        const revNote = latestSub?.revision_note || a.revision_note || '';
+        return `<div class="card" style="padding:14px;${needRev?'border-color:#fca5a5;background:#fffafa;':''}">
+          <div style="display:flex;justify-content:space-between;gap:8px;align-items:flex-start;flex-wrap:wrap;">
+            <div>
+              <strong>${esc(a.day)} • ${esc(a.rack_code)} — ${esc(a.rack_name)}</strong>
+              <div class="muted" style="margin-top:2px;">PJ Dept: <strong>${esc(a.pj_department||'-')}</strong>${a.notes?' • Jobdesk: '+esc(a.notes):''}</div>
+              ${needRev?`<div class="lock-box" style="margin-top:8px;margin-bottom:0;background:#fef2f2;border-color:#fca5a5;color:#991b1b;"><strong>Catatan Revisi Admin:</strong> ${esc(revNote||'Silakan perbaiki dan upload ulang foto.')}</div>`:''}
+            </div>
+            <span class="badge ${cls}">${esc(st)}</span>
+          </div>
+          <div style="display:flex;gap:8px;margin-top:12px;flex-wrap:wrap;">
+            ${!canUpload
+              ? `<button class="primary" style="flex:1;" onclick="acceptTask('${a.id}')">✅ Terima Tugas</button>
+                 <button disabled style="flex:1;">🔒 Upload Terkunci</button>`
+              : `<button class="${needRev?'primary':'accent'}" style="flex:1;" onclick="openUploadForTask('${a.id}')">${needRev?'🔁 Kerjakan Revisi & Upload':doneWk?'Upload Ulang Foto':'📸 Input Foto'}</button>`
+            }
+          </div>
+        </div>`;
+      }).join('') || '<div class="muted">Belum ada tugas pada filter PJ Department ini.</div>';
+
+      const prev = mTaskSelect.value;
+      mTaskSelect.innerHTML = accepted.length
+        ? accepted.map(a=>`<option value="${a.id}">[${a.day}] ${esc(a.rack_code)} - ${esc(a.rack_name)} (${esc(a.pj_department||'-')})</option>`).join('')
+        : '<option value="">-- Terima tugas terlebih dahulu --</option>';
+      if(prev && accepted.some(x=>x.id===prev)) mTaskSelect.value = prev;
+      syncUploadLock();
+
+      memberRepBody.innerHTML = myReps.map(r=>`<tr>
+        <td><div class="pair"><img class="thumb" src="${r.before_photo_url}"/><img class="thumb" src="${r.after_photo_url}"/></div></td>
+        <td><strong>${esc(r.report_date ? formatDateMonthId(r.report_date) : formatWeekRangeId(r.week_key))}</strong></td>
+        <td><strong>${esc(r.rack_code)}</strong><br><span class="muted">PJ: ${esc(r.pj_department||'-')}</span></td>
+        <td>${esc(r.notes||'-')}</td>
+        <td><span class="badge ${r.review_status==='Perlu Revisi'?'b-rev':'b-done'}">${esc(r.review_status)}</span>${r.revision_note?`<div class="muted" style="margin-top:4px;color:#991b1b;">${esc(r.revision_note)}</div>`:''}</td>
+      </tr>`).join('') || '<tr><td colspan="5" class="muted">Belum ada laporan terkirim.</td></tr>';
+    }
+
+    function acceptTask(id){
+      const a = state.assignments.find(x=>x.id===id); if(!a) return;
+      a.status='Diterima'; a.accepted_at=new Date().toISOString(); a.updated_at=new Date().toISOString();
+      state.pending.push({op:'upsert',table:'rak_assignments',payload:a});
+      save(); syncPending(true); renderMember();
+      mTaskSelect.value = id;
+      switchMemTab('upload');
+      toast('Tugas diterima! Silakan upload foto Sebelum & Sesudah.');
+    }
+
+    function compressImg(e, kind){
+      const f = e.target.files?.[0]; if(!f) return;
+      const rd = new FileReader();
+      rd.onload = ()=>{
+        const img = new Image();
+        img.onload = ()=>{
+          const sc = Math.min(1, 900/img.width);
+          const c = document.createElement('canvas'); c.width=img.width*sc; c.height=img.height*sc;
           c.getContext('2d').drawImage(img,0,0,c.width,c.height);
-          photoData=c.toDataURL('image/jpeg',0.72);
-          fPrev.src=photoData; fPrev.style.display='block';
+          const out = c.toDataURL('image/jpeg', 0.72);
+          if(kind==='before'){ beforeData=out; mBeforePrev.src=out; mBeforePrev.style.display='block'; }
+          else { afterData=out; mAfterPrev.src=out; mAfterPrev.style.display='block'; }
         };
-        img.src=rd.result;
+        img.src = rd.result;
       };
       rd.readAsDataURL(f);
     }
-    async function submitReport(e){
+
+    async function submitMemberReport(e){
       e.preventDefault();
-      if(!photoData){toast('Pilih foto bukti.');return;}
-      const s=state.schedules.find(x=>x.id===fSch.value); if(!s) return;
-      const r={id:'r-'+Date.now(),schedule_id:s.id,report_date:repDate.value||today(),day:s.day,rack_code:s.rack_code,rack_name:s.rack_name,pj_name:fPj.value.trim(),supervisor_name:fSup.value.trim(),supervisor_phone:normPhone(fPhone.value),photo_url:photoData,notes:fNotes.value.trim(),status:'Terkirim',created_at:new Date().toISOString()};
-      state.reports.unshift(r);
-      state.pending.push({op:'upsert',table:'rak_reports',payload:r});
+      const wk = getIsoWeekKey();
+      const a = state.assignments.find(x=>x.id===mTaskSelect.value);
+      if(!a || !isTaskAcceptedOrDone(a, wk)){
+        toast('Terima tugas terlebih dahulu sebelum mengunggah foto.');
+        return;
+      }
+      if(!beforeData || !afterData){ toast('Wajib melampirkan foto SEBELUM dan SESUDAH.'); return; }
+      const rep = {
+        id:'sub-'+Date.now(), assignment_id:a.id, template_id:a.template_id||a.id,
+        week_key:wk, report_date:mDate.value||today(),
+        day:a.day, rack_code:a.rack_code, rack_name:a.rack_name,
+        member_email:session.email, member_name:emailToUsername(session.email),
+        pj_department:a.pj_department||'',
+        before_photo_url:beforeData, after_photo_url:afterData,
+        notes:mNotes.value.trim(), review_status:'Masuk ke Admin', created_at:new Date().toISOString()
+      };
+      a.status='Selesai'; a.revision_note=''; a.active_week_key=wk; a.updated_at=new Date().toISOString();
+      state.submissions.unshift(rep);
+      state.pending.push({op:'upsert',table:'rak_submissions',payload:rep},{op:'upsert',table:'rak_assignments',payload:a});
       save(); await syncPending(true);
-      photoData=''; fPhoto.value=''; fPrev.style.display='none'; fNotes.value='';
-      renderPj(); sendWa(r.id);
+      beforeData=''; afterData=''; mBeforeFile.value=''; mAfterFile.value=''; mBeforePrev.style.display='none'; mAfterPrev.style.display='none'; mNotes.value='';
+      renderMember(); switchMemTab('riwayat');
+      toast(`Laporan mingguan (${formatDateMonthId(rep.report_date)}) terkirim ke Admin.`);
     }
-    function sendWa(id){
-      const r=state.reports.find(x=>x.id===id); if(!r) return;
-      const txt=['*LAPORAN PEMBERSIHAN RAK*',`Tanggal: ${r.report_date} (${r.day})`,`Rak: ${r.rack_code} - ${r.rack_name}`,`PJ: ${r.pj_name}`,`Atasan: ${r.supervisor_name}`,`Catatan: ${r.notes||'-'}`,r.photo_url.startsWith('http')?`Foto: ${r.photo_url}`:'Foto: lampirkan dari galeri'].join('
-');
-      window.open(`https://wa.me/${r.supervisor_phone}?text=${encodeURIComponent(txt)}`,'_blank','noopener');
+
+    let lastSbError = '';
+    function setSbStatus(msg){
+      lastSbError = msg;
+      const el = document.getElementById('sbStatusBox');
+      if(el) el.textContent = msg;
     }
-    function renderAdmin(){
-      admPills.innerHTML=['Semua',...DAYS].map(d=>`<button class="pill ${d===admDay?'active':''}" onclick="admDay='${d}';renderAdmin()">${d}</button>`).join('');
-      const rows=admDay==='Semua'?state.schedules:state.schedules.filter(s=>s.day===admDay);
-      admSch.innerHTML=rows.map(s=>`<tr><td>${esc(s.day)}</td><td><strong>${esc(s.rack_code)}</strong> ${esc(s.rack_name)}</td><td>${esc(s.pj_name)}</td><td>${esc(s.supervisor_name)}<br><span class="muted">${esc(s.supervisor_phone)}</span></td><td>${esc(s.notes||'-')}</td><td><button onclick="openSchModal('${s.id}')">Edit</button> <button onclick="openSwap('${s.id}')">Tukar PJ</button> <button class="danger" onclick="delSch('${s.id}')">Hapus</button></td></tr>`).join('');
-      admRep.innerHTML=state.reports.map(r=>`<tr><td><img class="thumb" src="${r.photo_url}"/></td><td>${esc(r.report_date)}</td><td>${esc(r.day)}/${esc(r.rack_code)}</td><td>${esc(r.pj_name)}</td><td>${esc(r.supervisor_name)}</td><td>${esc(r.notes||'-')}</td><td><button class="wa" onclick="sendWa('${r.id}')">WA</button></td></tr>`).join('');
-      admSwap.innerHTML=state.swaps.map(sw=>`<tr><td>${esc((sw.created_at||'').slice(0,16).replace('T',' '))}</td><td>${esc(sw.day)}/${esc(sw.rack_code)}</td><td>${esc(sw.old_pj)}</td><td><strong>${esc(sw.new_pj)}</strong></td><td>${esc(sw.reason)}</td></tr>`).join('');
+    function sbHeaders(){
+      const h = { apikey: sb.key };
+      if(sb.key.startsWith('eyJ')) h.Authorization = `Bearer ${sb.key}`;
+      return h;
     }
-    function openSchModal(id=''){
-      sId.value=id; schTitle.textContent=id?'Edit Rak':'Tambah Rak';
-      if(id){const s=state.schedules.find(x=>x.id===id);sDay.value=s.day;sCode.value=s.rack_code;sName.value=s.rack_name;sPj.value=s.pj_name;sPjPhone.value=s.pj_phone||'';sSup.value=s.supervisor_name;sSupPhone.value=s.supervisor_phone;sNotes.value=s.notes||'';}
-      openModal('schModal');
+    function saveSb(){
+      const url = sbUrl.value.trim().replace(/\/+$/,'');
+      const key = sbKey.value.trim();
+      if(!url || !key){ toast('Isi Project URL dan API Key terlebih dahulu.'); return; }
+      sb = { url, key };
+      localStorage.setItem(SB_K, JSON.stringify(sb));
+      refreshHeader();
+      pullSb(true).then(()=>syncPending(false));
     }
-    function saveSch(e){
-      e.preventDefault();
-      const id=sId.value||('s-'+Date.now());
-      const item={id,day:sDay.value,rack_code:sCode.value.trim(),rack_name:sName.value.trim(),pj_name:sPj.value.trim(),pj_phone:normPhone(sPjPhone.value),supervisor_name:sSup.value.trim(),supervisor_phone:normPhone(sSupPhone.value),notes:sNotes.value.trim(),updated_at:new Date().toISOString()};
-      const i=state.schedules.findIndex(x=>x.id===id); if(i>=0)state.schedules[i]=item; else state.schedules.push(item);
-      state.pending.push({op:'upsert',table:'rak_schedules',payload:item});
-      save(); syncPending(true); closeModal('schModal'); renderAdmin(); toast('Tersimpan.');
+    function clearPendingQueue(){
+      state.pending = [];
+      save();
+      setSbStatus('Antrean pending dikosongkan. Data lokal tetap aman.');
+      toast('Antrean pending dibersihkan.');
     }
-    function delSch(id){if(!confirm('Hapus rak?'))return;state.schedules=state.schedules.filter(x=>x.id!==id);state.pending.push({op:'delete',table:'rak_schedules',payload:{id}});save();syncPending(true);renderAdmin();}
-    function openSwap(id){const s=state.schedules.find(x=>x.id===id);swId.value=id;swInfo.textContent=`${s.day} • ${s.rack_code} (PJ: ${s.pj_name})`;swPj.value='';swPhone.value='';swReason.value='';openModal('swapModal');}
-    function saveSwap(e){
-      e.preventDefault();const s=state.schedules.find(x=>x.id===swId.value);if(!s)return;
-      const old=s.pj_name;s.pj_name=swPj.value.trim();if(swPhone.value)s.pj_phone=normPhone(swPhone.value);
-      const sw={id:'sw-'+Date.now(),schedule_id:s.id,day:s.day,rack_code:s.rack_code,old_pj:old,new_pj:s.pj_name,new_pj_phone:s.pj_phone,reason:swReason.value.trim(),created_at:new Date().toISOString()};
-      state.swaps.unshift(sw);
-      state.pending.push({op:'upsert',table:'rak_schedules',payload:s},{op:'upsert',table:'rak_swaps',payload:sw});
-      save(); syncPending(true); closeModal('swapModal'); renderAdmin(); toast('Revisi PJ tersimpan.');
+    function clearSb(wipeQueue=false){
+      sb = null;
+      localStorage.removeItem(SB_K);
+      if(wipeQueue){
+        state.pending = [];
+        save();
+      }
+      if(window.sbUrl) sbUrl.value = '';
+      if(window.sbKey) sbKey.value = '';
+      refreshHeader();
+      setSbStatus(wipeQueue ? 'Koneksi & antrean sync direset total. Siap mulai sync dari awal.' : 'Koneksi Supabase direset.');
+      toast(wipeQueue ? 'Sync Supabase direset total.' : 'Supabase direset.');
     }
-    function saveSb(){sb={url:sbUrl.value.trim().replace(/\/+$/,''),key:sbKey.value.trim()};localStorage.setItem(SBK,JSON.stringify(sb));refreshHeader();syncPending();}
-    function clearSb(){sb=null;localStorage.removeItem(SBK);refreshHeader();toast('Direset.');}
-    async function uploadFoto(r){
-      if(!sb||!r.photo_url.startsWith('data:'))return r.photo_url;
+
+    async function uploadBucket(dataUrl, path){
+      if(!sb || !dataUrl.startsWith('data:')) return dataUrl;
       try{
-        const blob=await(await fetch(r.photo_url)).blob();
-        const path=`${r.report_date}/${r.id}.jpg`;
-        const res=await fetch(`${sb.url}/storage/v1/object/rak-photos/${path}`,{method:'POST',headers:{apikey:sb.key,Authorization:`Bearer ${sb.key}`,'Content-Type':'image/jpeg','x-upsert':'true'},body:blob});
-        return res.ok?`${sb.url}/storage/v1/object/public/rak-photos/${path}`:r.photo_url;
-      }catch{return r.photo_url;}
+        const blob = await (await fetch(dataUrl)).blob();
+        const res = await fetch(`${sb.url}/storage/v1/object/rak-photos/${path}`,{
+          method:'POST',
+          headers:{ ...sbHeaders(), 'Content-Type':'image/jpeg', 'x-upsert':'true' },
+          body:blob
+        });
+        return res.ok ? `${sb.url}/storage/v1/object/public/rak-photos/${path}` : dataUrl;
+      }catch{return dataUrl;}
     }
+
     async function syncPending(silent=false){
       refreshHeader();
-      if(!sb?.url||!sb?.key||!state.pending.length)return;
-      const rem=[];
-      for(const it of state.pending){
-        try{
-          let p={...it.payload};
-          if(it.table==='rak_reports'&&it.op==='upsert'){p.photo_url=await uploadFoto(p);const idx=state.reports.findIndex(x=>x.id===p.id);if(idx>=0)state.reports[idx].photo_url=p.photo_url;}
-          const ep=it.op==='delete'?`${sb.url}/rest/v1/${it.table}?id=eq.${encodeURIComponent(p.id)}`:`${sb.url}/rest/v1/${it.table}?on_conflict=id`;
-          const res=await fetch(ep,{method:it.op==='delete'?'DELETE':'POST',headers:{apikey:sb.key,Authorization:`Bearer ${sb.key}`,'Content-Type':'application/json',Prefer:it.op==='delete'?'return=minimal':'resolution=merge-duplicates,return=minimal'},body:it.op==='delete'?undefined:JSON.stringify(p)});
-          if(!res.ok)rem.push(it);
-        }catch{rem.push(it);}
+      if(!sb?.url||!sb?.key){
+        if(!silent) toast('Atur URL & Key Supabase dulu.');
+        return;
       }
-      state.pending=rem; save();
-      if(!silent)toast(rem.length?'Masih ada antrean sync.':'Sinkronisasi selesai.');
+      if(!state.pending.length){
+        setSbStatus('Tidak ada antrean pending.');
+        if(!silent) toast('Semua data sudah tersinkron.');
+        return;
+      }
+      const rem = [];
+      let authBlocked = false;
+      for(const it of state.pending){
+        if(authBlocked){ rem.push(it); continue; }
+        try{
+          let p = {...it.payload};
+          delete p.revision_note;
+          if(it.table==='rak_submissions' && it.op==='upsert'){
+            p.before_photo_url = await uploadBucket(p.before_photo_url, `${p.week_key||'wk'}/${p.id}-before.jpg`);
+            p.after_photo_url = await uploadBucket(p.after_photo_url, `${p.week_key||'wk'}/${p.id}-after.jpg`);
+            const idx = state.submissions.findIndex(x=>x.id===p.id);
+            if(idx>=0){state.submissions[idx].before_photo_url=p.before_photo_url;state.submissions[idx].after_photo_url=p.after_photo_url;}
+          }
+          const ep = it.op==='delete' ? `${sb.url}/rest/v1/${it.table}?id=eq.${encodeURIComponent(p.id)}` : `${sb.url}/rest/v1/${it.table}?on_conflict=id`;
+          const res = await fetch(ep,{
+            method:it.op==='delete'?'DELETE':'POST',
+            headers:{ ...sbHeaders(), 'Content-Type':'application/json', Prefer:it.op==='delete'?'return=minimal':'resolution=merge-duplicates,return=minimal' },
+            body:it.op==='delete'?undefined:JSON.stringify(p)
+          });
+          if(!res.ok){
+            const txt = await res.text().catch(()=>'');
+            setSbStatus(`HTTP ${res.status} pada ${it.table}: ${txt.slice(0,140)}`);
+            if(res.status===401 || res.status===403) authBlocked = true;
+            rem.push(it);
+          }
+        }catch(err){
+          setSbStatus(`Error jaringan: ${err?.message||err}`);
+          rem.push(it);
+        }
+      }
+      state.pending = rem; save();
+      if(!rem.length) setSbStatus('Sinkronisasi berhasil (0 pending).');
+      if(!silent) toast(rem.length ? `Pending ${rem.length}: ${lastSbError}` : 'Sinkronisasi selesai.');
     }
-    async function pullSb(){
-      if(!sb?.url||!sb?.key){toast('Isi Supabase dulu.');return;}
-      try{
-        const h={apikey:sb.key,Authorization:`Bearer ${sb.key}`};
-        const [sch,rep,swp]=await Promise.all([fetch(`${sb.url}/rest/v1/rak_schedules?select=*`,{headers:h}).then(r=>r.json()),fetch(`${sb.url}/rest/v1/rak_reports?select=*&order=created_at.desc`,{headers:h}).then(r=>r.json()),fetch(`${sb.url}/rest/v1/rak_swaps?select=*&order=created_at.desc`,{headers:h}).then(r=>r.json())]);
-        if(Array.isArray(sch)&&sch.length)state.schedules=sch;
-        if(Array.isArray(rep))state.reports=rep;
-        if(Array.isArray(swp))state.swaps=swp;
-        save();renderPj();renderAdmin();toast('Data ditarik.');
-      }catch{toast('Gagal tarik data.');}
-    }
-    function exportJson(){dl('rakbersih-v2.json',JSON.stringify(state,null,2),'application/json');}
-    function exportCsv(){const h=['id','report_date','day','rack_code','rack_name','pj_name','supervisor_name','supervisor_phone','notes'];dl('laporan-rak.csv',[h.join(',')].concat(state.reports.map(r=>h.map(k=>`"${String(r[k]??'').replace(/"/g,'""')}"`).join(','))).join('
-'),'text/csv');}
-    function dl(n,c,m){const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([c],{type:m}));a.download=n;a.click();}
 
-    repDate.value=today(); refreshHeader(); renderPj();
+    async function pullSb(silent=false){
+      if(!sb?.url||!sb?.key){if(!silent)toast('Atur Supabase dulu.');return;}
+      try{
+        const h = sbHeaders();
+        const endpoints = [
+          ['profiles', `${sb.url}/rest/v1/rak_profiles?select=*`],
+          ['assignments', `${sb.url}/rest/v1/rak_assignments?select=*`],
+          ['submissions', `${sb.url}/rest/v1/rak_submissions?select=*&order=created_at.desc`],
+          ['swaps', `${sb.url}/rest/v1/rak_swaps?select=*&order=created_at.desc`]
+        ];
+        const results = await Promise.all(endpoints.map(async ([k,u])=>{
+          const r = await fetch(u,{headers:h});
+          if(!r.ok) throw new Error(`HTTP ${r.status} (${k})`);
+          return [k, await r.json()];
+        }));
+        const map = Object.fromEntries(results);
+        if(Array.isArray(map.profiles)&&map.profiles.length) state.profiles=map.profiles;
+        if(Array.isArray(map.assignments)) state.assignments=map.assignments;
+        if(Array.isArray(map.submissions)) state.submissions=map.submissions;
+        if(Array.isArray(map.swaps)) state.swaps=map.swaps;
+        applyWeeklyRollover(getIsoWeekKey(), false);
+        save();
+        setSbStatus('Berhasil tarik data dari Supabase.');
+        if(session){
+          const stillValid = state.profiles.find(p=>p.email===session.email && p.role===session.role && p.active!==false);
+          if(!stillValid){ logout(); toast('Sesi berakhir / akun dinonaktifkan.'); return; }
+          routeApp();
+        }
+        if(!silent) toast('Data cloud ditarik.');
+      }catch(err){
+        const msg = `Gagal tarik cloud (${err?.message||err})`;
+        setSbStatus(msg);
+        if(!silent) toast(msg);
+      }
+    }
+
+    (async function init(){
+      await ensureAdminSeed();
+      refreshHeader();
+      if(sb?.url && sb?.key) await pullSb(true);
+      applyWeeklyRollover(getIsoWeekKey(), false);
+      routeApp();
+    })();
     window.addEventListener('online',()=>syncPending(true));
   </script>
 </body>
